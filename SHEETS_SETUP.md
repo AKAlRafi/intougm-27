@@ -18,14 +18,16 @@ tidak menganggap pemesanan berhasil sampai Apps Script mengonfirmasi baris berha
 5. Salin URL Web App yang berakhiran `/exec` ke `INTO_SHEETS_WEBHOOK_URL`, lalu isi
    `INTO_SHEETS_TOKEN` di environment tempat Flask berjalan dengan nilai yang sama seperti Script
    Properties. Jangan masukkan token ke HTML atau unggah file `.env` ke Git.
-6. Untuk checkout tiket, isi `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY` dengan pasangan key
-   dari environment Midtrans yang sama. Gunakan pasangan sandbox untuk uji coba dan
-   `MIDTRANS_IS_PRODUCTION=false`.
+6. Untuk checkout QRIS, isi `QRIS_STATIC_PAYLOAD` dengan payload QRIS statis merchant terbaru dari
+   PJP, `QRIS_MODE=dynamic`, dan `QRIS_DEVICE_TOKEN` dengan token acak panjang. Jangan mengubah
+   payload atau membagikan token ke browser. Gunakan `QRIS_MODE=static` bila PJP belum menerima
+   payload dinamis yang dibuat aplikasi.
 7. Pasang dependensi dari `requirements.txt` dan jalankan ulang Flask. Perubahan `.env` baru dibaca
    saat server mulai.
 
 Data pendaftar yang mengirim formulir lama melalui `/api/pemesanan` tetap masuk ke tab `Pemesanan`.
-Pembelian paket baru masuk ke tab `Pembayaran` **hanya setelah Midtrans mengonfirmasi status PAID**.
+Pembelian paket baru masuk ke tab `Pembayaran` **hanya setelah notifikasi QRIS perangkat mencocokkan
+nominal pesanan dan menandainya PAID**.
 Tab tersebut menyimpan satu baris per peserta dengan ID pesanan, waktu dan jumlah pembayaran, paket,
 diskon/voucher, data pendaftar, data peserta, serta kode tiket. ID pesanan mencegah satu order
 tercatat dua kali jika callback dicoba ulang. Baris pembayaran tidak dibuat oleh callback pending,
@@ -35,7 +37,8 @@ Jika integrasi sudah pernah dipasang, salin versi terbaru `sheets/Code.gs` ke Ap
 **Deploy → Manage deployments → Edit → New version → Deploy**. URL `/exec` yang sama biasanya tetap
 berlaku. Pastikan akun pemilik telah memberikan izin Spreadsheet setelah perubahan skrip.
 
-Untuk callback Midtrans dapat menjangkau Flask, situs harus tersedia di URL publik HTTPS.
-`127.0.0.1` di komputer lokal tidak dapat menerima callback dari server Midtrans. Gunakan deployment
-HTTPS atau tunnel publik untuk pengujian lokal, lalu daftarkan URL publik
-`/api/midtrans/notification` pada pengaturan Payment Notification URL Midtrans.
+Untuk MacroDroid dapat mengirim notifikasi ke Flask, situs harus tersedia melalui URL publik HTTPS.
+Atur HTTP POST ke `https://<domain>/api/qris/notification`, header `X-Device-Token` sesuai
+`QRIS_DEVICE_TOKEN`, dan body JSON seperti `{"event_id":"<id-notifikasi-uniku>","amount":50000}`.
+Pastikan MacroDroid hanya mengirim event notifikasi transaksi masuk yang berhasil, bukan notifikasi
+permintaan pembayaran atau saldo.

@@ -75,8 +75,23 @@ CREATE TABLE IF NOT EXISTS orders (
   paid_at TEXT,
   email_sent_at TEXT,
   sheets_synced_at TEXT,
-  sheets_claimed_at TEXT
+  sheets_claimed_at TEXT,
+  qris_amount INTEGER,
+  qris_expires_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS qris_notification_events (
+  id INTEGER PRIMARY KEY,
+  event_id TEXT NOT NULL UNIQUE,
+  amount INTEGER NOT NULL,
+  received_at TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('MATCHED','UNMATCHED')),
+  order_id TEXT REFERENCES orders(id),
+  reason TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_qris_fifo ON orders(status,qris_amount,created_at);
+CREATE INDEX IF NOT EXISTS idx_qris_events_status ON qris_notification_events(status,received_at DESC);
 
 CREATE TABLE IF NOT EXISTS ba_missions (
   mission_key TEXT PRIMARY KEY,

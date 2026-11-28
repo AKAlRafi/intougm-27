@@ -1,6 +1,7 @@
 # InTO UGM 2027
 
-Landing page and ticket checkout built on Flask, SQLite, SMTP email, and Midtrans Snap. The SQLite
+Landing page and ticket checkout built on Flask, SQLite, SMTP email, and QRIS with a merchant-device
+notification bridge. The SQLite
 schema is initialized automatically when Flask starts; `schema.sql` is included as a reference.
 
 ## Setup
@@ -19,15 +20,15 @@ schema is initialized automatically when Flask starts; `schema.sql` is included 
 3. Configure SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`) for
    verification and ticket email. For Gmail, use `smtp.gmail.com:587`, enable 2-Step Verification,
    and put a Google App Password in `SMTP_PASSWORD` (not the normal account password).
-4. Set matching Midtrans Snap server and client keys. Start with sandbox credentials and
-   `MIDTRANS_IS_PRODUCTION=false`.
+4. Set `QRIS_STATIC_PAYLOAD` to the new static QRIS merchant payload from the PJP, choose
+   `QRIS_MODE=dynamic` (or `static` as a fallback), and set a long random `QRIS_DEVICE_TOKEN`.
 5. Set `WHATSAPP_GROUP_URL` to the real group invite link before checkout is opened; order creation
    is blocked without it so paid ticket emails always contain the official group link. Contact names
    default to Miftah & Steven.
 6. Run `python app.py`. The database is created at `instance/into.sqlite3` unless `INTO_DATABASE`
    overrides it.
 
-Never commit `.env` or deploy sandbox credentials to a production Midtrans account. On production,
+Never commit `.env` or share the webhook token. On production,
 set `COOKIE_SECURE=true` and serve the site over HTTPS.
 
 ## Accounts and authentication
@@ -42,25 +43,25 @@ requests. Configure SMTP before registration so verification links can be delive
 delivery leaves only a time-limited pending registration, which can be retried with **Kirim ulang
 verifikasi** before it expires.
 
-## Midtrans callback and paid-order spreadsheet
+## QRIS notifications and paid-order spreadsheet
 
-Set `MIDTRANS_SERVER_KEY` and `MIDTRANS_CLIENT_KEY` from the same Midtrans environment (sandbox or
-production). With sandbox keys, keep `MIDTRANS_IS_PRODUCTION=false`. Register
-`https://<your-domain>/api/midtrans/notification` as the Midtrans payment notification URL. The
-endpoint verifies Midtrans' SHA-512 signature, checks the order amount, and only accepts settlement
-or accepted capture as `PAID`.
+Orders expire after 10 minutes. In dynamic mode, the server builds an amount-bearing QRIS payload
+from `QRIS_STATIC_PAYLOAD`; static mode displays the original payload and instructs the buyer to
+enter the amount manually. The notification endpoint is `POST /api/qris/notification` and requires
+`X-Device-Token: <QRIS_DEVICE_TOKEN>` plus JSON containing `event_id` and integer `amount`.
+MacroDroid on the merchant phone must send only a confirmed incoming-payment notification. Events
+are idempotent by `event_id`; eligible same-amount orders are assigned FIFO. Events with no eligible
+order are saved as `UNMATCHED` in `qris_notification_events` for staff review.
 
-After verified payment, the server creates participant ticket codes and sends ticket email, then
-posts the paid order to the Apps Script webhook using `INTO_SHEETS_WEBHOOK_URL` and
-`INTO_SHEETS_TOKEN`. Apps Script writes one row per participant in the `Pembayaran` tab, including
-order/payment details and ticket codes. The order ID makes delivery idempotent; failed delivery can
-be retried on Midtrans callback retries and while the buyer checks the order status. The database
-records `sheets_synced_at` only after Apps Script confirms success. The frontend's status polling
-does not determine whether payment succeeded; the verified Midtrans callback remains authoritative.
+**Important:** amount-only FIFO cannot prove which person paid when several orders have the same
+amount. A delayed payment can be assigned to a newer order with the same amount. Reconcile merchant
+statements and review unmatched or ambiguous notifications before issuing tickets. The QR payload
+must be tested and accepted by the merchant's QRIS PJP; a valid CRC does not establish acceptance.
 
-Snap presents QRIS, bank transfer/Virtual Account, and enabled e-wallet methods according to the
-merchant account configuration. Turn on the needed payment methods in Midtrans and verify the
-complete flow with sandbox test accounts before production.
+After a matched notification, the server creates participant ticket codes and sends ticket email,
+then posts paid-order data to the Apps Script webhook using `INTO_SHEETS_WEBHOOK_URL` and
+`INTO_SHEETS_TOKEN`. Apps Script writes one row per participant in `Pembayaran`. Delivery is
+idempotent; failures can be retried while the buyer checks order status.
 
 ## Vouchers
 

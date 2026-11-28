@@ -196,10 +196,10 @@
   aria-labelledby="payment-title"
 >
   <button class="modal-x" type="button" data-close="payment-modal" aria-label="Tutup">×</button>
-  <span class="modal-kicker">PEMBAYARAN · MIDTRANS</span>
+  <span class="modal-kicker">PEMBAYARAN · QRIS</span>
   <h2 id="payment-title">Selesaikan<br /><em>pembayaranmu.</em></h2>
   <p class="modal-lead">
-    Pilih metode pembayaran di bawah. Statusnya diperbarui otomatis dan bisa kamu cek kapan saja.
+    Pindai QRIS menggunakan aplikasi pembayaran pilihanmu. Status akan diperbarui otomatis.
   </p>
   <div class="payment-order">
     <span>Nomor pesanan</span>
@@ -209,11 +209,14 @@
     <span>Status</span>
     <strong id="payment-order-status">Menunggu pembayaran</strong>
   </div>
-  <div class="snap-embed-shell" aria-label="Pilihan metode dan petunjuk pembayaran Midtrans">
-    <div id="snap-container"></div>
+  <div class="qris-payment" id="qris-payment">
+    <img id="payment-qris-image" alt="QRIS pembayaran pesanan" />
+    <p id="payment-instructions">Pindai QRIS dan ikuti instruksi di aplikasi pembayaran.</p>
+    <p class="qris-countdown">Selesaikan pembayaran dalam <strong id="qris-countdown">10:00</strong></p>
   </div>
   <div class="payment-actions">
     <button class="button button-light" id="check-status" type="button">Cek pembayaran</button>
+    <button class="button button-light" id="recreate-qris" type="button" hidden>Buat Ulang QRIS</button>
   </div>
   <p class="form-message" id="payment-message" role="status"></p>
 </dialog>

@@ -46,9 +46,9 @@ app.config.update(
     SMTP_HOST=os.environ.get("SMTP_HOST", ""), SMTP_PORT=os.environ.get("SMTP_PORT") or "587",
     SMTP_USER=os.environ.get("SMTP_USER", ""), SMTP_PASSWORD=os.environ.get("SMTP_PASSWORD", ""),
     MAIL_FROM=os.environ.get("MAIL_FROM") or os.environ.get("SMTP_USER", ""),
-    MIDTRANS_SERVER_KEY=os.environ.get("MIDTRANS_SERVER_KEY", ""),
-    MIDTRANS_CLIENT_KEY=os.environ.get("MIDTRANS_CLIENT_KEY", ""),
-    MIDTRANS_IS_PRODUCTION=os.environ.get("MIDTRANS_IS_PRODUCTION", "false"),
+    QRIS_MODE=os.environ.get("QRIS_MODE", "dynamic"),
+    QRIS_STATIC_PAYLOAD=os.environ.get("QRIS_STATIC_PAYLOAD", ""),
+    QRIS_DEVICE_TOKEN=os.environ.get("QRIS_DEVICE_TOKEN", ""),
     INTO_SHEETS_WEBHOOK_URL=os.environ.get("INTO_SHEETS_WEBHOOK_URL", ""),
     INTO_SHEETS_TOKEN=os.environ.get("INTO_SHEETS_TOKEN", ""),
     INTO_VOUCHERS_JSON=os.environ.get("INTO_VOUCHERS_JSON", "{}"),
@@ -729,6 +729,9 @@ def dashboard_admin():
         paid_revenue = db.execute("SELECT COALESCE(SUM(amount),0) FROM orders WHERE status='PAID'").fetchone()[0]
         pending_amount = db.execute("SELECT COALESCE(SUM(amount),0) FROM orders WHERE status='PENDING'").fetchone()[0]
         pending_count = db.execute("SELECT COUNT(*) FROM orders WHERE status='PENDING'").fetchone()[0]
+        unmatched_qris_events = db.execute("""SELECT event_id,amount,received_at,reason
+            FROM qris_notification_events WHERE status='UNMATCHED'
+            ORDER BY received_at DESC LIMIT 50""").fetchall()
         pricing = ticket_pricing(db)
         phase_rows = db.execute("""SELECT phase,package,price,starts_at,ends_at FROM ticket_phase_prices
             ORDER BY CASE phase WHEN 'Early Bird' THEN 1 WHEN 'Presale' THEN 2 WHEN 'Normal' THEN 3 WHEN 'Flashsale' THEN 4 ELSE 5 END,
@@ -754,6 +757,7 @@ def dashboard_admin():
         packages=[dict(x) for x in packages], referral=[dict(x) for x in referral],
         paid_revenue=paid_revenue, pending_amount=pending_amount, pending_count=pending_count,
         total_paid=total_paid,
+        unmatched_qris_events=[dict(row) for row in unmatched_qris_events],
         payment={row["status"]: dict(row) for row in payment},
         pricing=pricing, package_names=list(PACKAGES), phase_names=PACKAGE_PHASES,
         phase_settings=phase_settings,

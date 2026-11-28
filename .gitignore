@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 instance/
 *.sqlite3
+tmp/

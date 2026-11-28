@@ -1,4 +1,4 @@
-"""Authentication, ticket ordering, Midtrans Snap, and email delivery."""
+"""Authentication, ticket ordering, QRIS notifications, and email delivery."""
 from __future__ import annotations
 
 import hashlib
@@ -12,7 +12,6 @@ import sqlite3
 import string
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation
 from email.message import EmailMessage
 from functools import wraps
 from pathlib import Path
@@ -20,6 +19,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import requests
+from qris_emv import QRISError, build_dynamic_payload, qr_data_uri, validate_static_payload
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
@@ -189,7 +189,15 @@ def init_store(app):
           voucher_code TEXT, status TEXT NOT NULL DEFAULT 'PENDING',
           midtrans_token TEXT, midtrans_redirect_url TEXT,
           created_at TEXT NOT NULL, paid_at TEXT, email_sent_at TEXT,
-          sheets_synced_at TEXT, sheets_claimed_at TEXT
+          sheets_synced_at TEXT, sheets_claimed_at TEXT,
+          qris_amount INTEGER, qris_expires_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS qris_notification_events (
+          id INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE,
+          amount INTEGER NOT NULL, received_at TEXT NOT NULL,
+          status TEXT NOT NULL CHECK(status IN ('MATCHED','UNMATCHED')),
+          order_id TEXT REFERENCES orders(id),
+          reason TEXT
         );
         CREATE TABLE IF NOT EXISTS ba_missions (
           mission_key TEXT PRIMARY KEY, stage TEXT NOT NULL, title TEXT NOT NULL,
@@ -283,6 +291,12 @@ def init_store(app):
             db.execute("ALTER TABLE orders ADD COLUMN sheets_synced_at TEXT")
         if "sheets_claimed_at" not in order_columns:
             db.execute("ALTER TABLE orders ADD COLUMN sheets_claimed_at TEXT")
+        if "qris_amount" not in order_columns:
+            db.execute("ALTER TABLE orders ADD COLUMN qris_amount INTEGER")
+        if "qris_expires_at" not in order_columns:
+            db.execute("ALTER TABLE orders ADD COLUMN qris_expires_at TEXT")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_orders_qris_fifo ON orders(status,qris_amount,created_at)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_qris_events_status ON qris_notification_events(status,received_at DESC)")
 
         # Move old, unverified registrations out of the main account table.
         # Existing rows with orders are retained so foreign-key relationships
@@ -927,9 +941,10 @@ def _voucher(db, code, subtotal, package_name):
     if not row["active"] or expires <= datetime.now(timezone.utc):
         return code, 0, "Masa berlaku kode voucher ini sudah habis.", False
     if row["usage_limit"] is not None:
-        pending_cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        pending_now = datetime.now(timezone.utc).isoformat()
         used = db.execute("""SELECT COUNT(*) FROM orders WHERE voucher_code=? AND
-            (status='PAID' OR (status='PENDING' AND created_at>=?))""", (code, pending_cutoff)).fetchone()[0]
+            (status='PAID' OR (status='PENDING' AND qris_expires_at>?))""",
+                           (code, pending_now)).fetchone()[0]
         if used >= row["usage_limit"]:
             return code, 0, "Kuota kode voucher ini sudah terpakai semua.", False
     configured = None
@@ -973,14 +988,17 @@ def validate_voucher():
 @csrf_required
 def create_order():
     data = _json_object()
-    server_key = current_app.config.get("MIDTRANS_SERVER_KEY", "").strip()
-    client_key = current_app.config.get("MIDTRANS_CLIENT_KEY", "").strip()
-    if not server_key or not client_key:
-        return jsonify(
-            message=(
-                "Pembelian belum bisa dibuka. Panitia sedang menyiapkan pembayaran; coba lagi nanti."
-            )
-        ), 503
+    qris_mode = current_app.config.get("QRIS_MODE", "dynamic").strip().lower()
+    static_payload = current_app.config.get("QRIS_STATIC_PAYLOAD", "").strip()
+    if qris_mode not in {"dynamic", "static"}:
+        return jsonify(message="Konfigurasi QRIS_MODE harus dynamic atau static."), 503
+    if not static_payload:
+        return jsonify(message="Pembayaran QRIS belum dikonfigurasi oleh panitia."), 503
+    try:
+        static_payload = validate_static_payload(static_payload)
+    except QRISError as exc:
+        current_app.logger.error("QRIS_STATIC_PAYLOAD tidak valid: %s", exc)
+        return jsonify(message="Konfigurasi QRIS merchant belum valid. Hubungi panitia."), 503
     if not current_app.config.get("SMTP_HOST", "").strip() or not current_app.config.get("MAIL_FROM", "").strip():
         return jsonify(
             message=(
@@ -989,11 +1007,6 @@ def create_order():
         ), 503
     if not _valid_whatsapp_group(current_app.config.get("WHATSAPP_GROUP_URL", "")):
         return jsonify(message="Grup WhatsApp peserta belum tersedia. Hubungi panitia untuk bantuan."), 503
-    try:
-        finish_url = _app_url("home") + "#paket"
-    except RuntimeError as exc:
-        current_app.logger.exception("Public application URL is not configured")
-        return jsonify(message="Pemesanan belum bisa diproses saat ini. Coba lagi nanti atau hubungi panitia."), 503
     package_name = str(data.get("package", ""))
     package_name = LEGACY_PACKAGE_ALIASES.get(package_name, package_name)
     package = PACKAGES.get(package_name)
@@ -1028,11 +1041,24 @@ def create_order():
         if code and not _voucher_valid:
             return jsonify(message=voucher_message or "Kode voucher tidak bisa digunakan."), 400
         amount = base_price - discount
+        if amount <= 0:
+            return jsonify(message="Total pembayaran harus lebih dari Rp0."), 400
+        try:
+            qris_payload = (
+                build_dynamic_payload(static_payload, amount)
+                if qris_mode == "dynamic"
+                else static_payload
+            )
+            qris_image = qr_data_uri(qris_payload)
+        except QRISError as exc:
+            current_app.logger.error("QRIS tidak dapat dibuat: %s", exc)
+            return jsonify(message="QRIS belum dapat dibuat. Hubungi panitia."), 503
         order_id = "INTO-" + secrets.token_hex(8).upper()
         created = datetime.now(timezone.utc).isoformat()
+        expires = (datetime.fromisoformat(created) + timedelta(minutes=10)).isoformat()
         db.execute(
-            "INSERT INTO orders(id,user_id,package,amount,discount_amount,voucher_code,status,created_at) "
-            "VALUES(?,?,?,?,?,?,?,?)",
+            "INSERT INTO orders(id,user_id,package,amount,discount_amount,voucher_code,status,created_at,qris_amount,qris_expires_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
             (
                 order_id,
                 session["user_id"],
@@ -1042,6 +1068,8 @@ def create_order():
                 code or None,
                 "PENDING",
                 created,
+                amount,
+                expires,
             ),
         )
         db.executemany(
@@ -1052,92 +1080,19 @@ def create_order():
                 for p in clean
             ],
         )
-    is_production = (
-        current_app.config.get("MIDTRANS_IS_PRODUCTION", "false").lower() == "true"
-    )
-    base = "https://app.midtrans.com" if is_production else "https://app.sandbox.midtrans.com"
-    try:
-        user = None
-        with _db() as db:
-            user = db.execute("SELECT full_name,email,phone FROM users WHERE id=?", (session["user_id"],)).fetchone()
-        payload = {
-            "transaction_details": {"order_id": order_id, "gross_amount": amount},
-            "item_details": [
-                {
-                    "id": package_name.upper(),
-                    "price": amount,
-                    "quantity": 1,
-                    "name": f"Paket InTO UGM 2027 {package_name}",
-                }
-            ],
-            "customer_details": {"first_name": user["full_name"], "email": user["email"], "phone": user["phone"]},
-            "callbacks": {"finish": finish_url},
-            "expiry": {"unit": "hour", "duration": 24},
-        }
-        auth = requests.auth.HTTPBasicAuth(server_key, "")
-        response = requests.post(base + "/snap/v1/transactions", json=payload, auth=auth, timeout=20)
-        if not 200 <= response.status_code < 300:
-            response.raise_for_status()
-            raise requests.HTTPError("Unexpected Midtrans response status", response=response)
-        response.raise_for_status()
-        result = response.json()
-        if not result.get("token"):
-            raise ValueError("Midtrans response tidak berisi token Snap")
-    except requests.HTTPError as exc:
-        response = exc.response
-        status_code = response.status_code if response is not None else 0
-        midtrans_messages = []
-        if response is not None:
-            try:
-                error_payload = response.json()
-                raw_messages = error_payload.get("error_messages", []) if isinstance(error_payload, dict) else []
-                if isinstance(raw_messages, list):
-                    midtrans_messages = [str(item)[:160] for item in raw_messages[:3]]
-                elif raw_messages:
-                    midtrans_messages = [str(raw_messages)[:160]]
-            except ValueError:
-                midtrans_messages = []
-        current_app.logger.error("Midtrans Snap rejected order %s (HTTP %s): %s",
-                                 order_id, status_code,
-                                 "; ".join(midtrans_messages) or "no safe error detail returned")
-        # A definite client error means no Snap transaction exists; release this voucher reservation.
-        if response is not None and 400 <= status_code < 500:
-            with _db() as db:
-                db.execute("UPDATE orders SET status='FAILED' WHERE id=? AND status='PENDING'", (order_id,))
-        if status_code in (401, 403):
-            return jsonify(
-                message=(
-                    "Pembayaran belum bisa dibuat. Coba lagi nanti atau hubungi panitia."
-                )
-            ), 502
-        if status_code == 400:
-            return jsonify(
-                message=(
-                    "Pembayaran belum bisa dibuat. Periksa data pesananmu atau hubungi panitia."
-                )
-            ), 502
-        return jsonify(
-            message=(
-                "Pembayaran belum bisa dibuat. Periksa koneksi internetmu, lalu coba lagi."
-            )
-        ), 502
-    except (requests.RequestException, ValueError) as exc:
-        # Network/time-out failures are ambiguous: keep PENDING so an authentic late callback can still settle it.
-        current_app.logger.exception("Midtrans Snap transaction creation outcome is unknown")
-        return jsonify(message="Pembayaran belum bisa dibuat. Coba lagi sebentar."), 502
-    with _db() as db:
-        db.execute(
-            "UPDATE orders SET midtrans_token=?,midtrans_redirect_url=? WHERE id=?",
-            (result["token"], result.get("redirect_url", ""), order_id),
-        )
     return jsonify(
         order_id=order_id,
         amount=amount,
         discount_amount=discount,
         voucher_message=voucher_message,
-        snap_token=result["token"],
-        snap_url=base + "/snap/snap.js",
-        snap_client_key=client_key,
+        qris_mode=qris_mode,
+        qris_image=qris_image,
+        qris_expires_at=expires,
+        payment_instructions=(
+            "Pindai QRIS ini dan bayar sesuai nominal yang tertera."
+            if qris_mode == "dynamic"
+            else "Pindai QRIS statis ini, masukkan nominal persis seperti yang tertera, lalu bayar."
+        ),
     ), 201
 
 
@@ -1306,66 +1261,103 @@ def _sync_paid_order_to_sheets(order_id):
     return synced
 
 
-@store.post("/api/midtrans/notification")
-def midtrans_notification():
+@store.post("/api/qris/notification")
+def qris_notification():
+    configured_token = current_app.config.get("QRIS_DEVICE_TOKEN", "").strip()
+    supplied_token = request.headers.get("X-Device-Token", "")
+    if not configured_token:
+        return jsonify(message="Webhook QRIS belum dikonfigurasi."), 503
+    if not supplied_token or not hmac.compare_digest(configured_token, supplied_token):
+        return jsonify(message="Token perangkat tidak valid."), 401
+
     body = _json_object()
-    order_id, status_code = str(body.get("order_id", "")), str(body.get("status_code", ""))
-    gross_amount, signature = str(body.get("gross_amount", "")), str(body.get("signature_key", ""))
-    server_key = current_app.config.get("MIDTRANS_SERVER_KEY", "")
-    expected = hashlib.sha512((order_id + status_code + gross_amount + server_key).encode()).hexdigest()
-    if not server_key or not hmac.compare_digest(expected, signature):
-        return jsonify(message="signature tidak valid"), 401
-    status, fraud = str(body.get("transaction_status", "")), str(body.get("fraud_status", ""))
-    if status == "settlement" or (status == "capture" and fraud == "accept"):
-        new_status = "PAID"
-    elif status == "capture" and fraud == "deny":
-        new_status = "DENIED"
-    elif status == "expire":
-        new_status = "EXPIRED"
-    elif status == "cancel":
-        new_status = "CANCELLED"
-    elif status == "deny":
-        new_status = "DENIED"
-    elif status == "pending" or status == "capture":
-        new_status = "PENDING"
-    else:
-        return jsonify(message="notification status diabaikan")
+    event_id = str(body.get("event_id", "")).strip()
+    raw_amount = body.get("amount")
+    if not event_id or len(event_id) > 160:
+        return jsonify(message="event_id wajib diisi (maksimum 160 karakter)."), 400
+    if isinstance(raw_amount, bool):
+        return jsonify(message="amount harus berupa bilangan rupiah bulat."), 400
+    try:
+        amount_text = str(raw_amount).strip()
+        if not amount_text.isdigit():
+            raise ValueError
+        amount = int(amount_text)
+        if amount <= 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify(message="amount harus berupa bilangan rupiah bulat positif."), 400
+
+    now = datetime.now(timezone.utc).isoformat()
+    order_id = None
+    was_duplicate = False
     with _db() as db:
         db.execute("BEGIN IMMEDIATE")
-        row = db.execute("SELECT id,status,amount FROM orders WHERE id=?", (order_id,)).fetchone()
-        if not row:
-            return jsonify(message="order tidak ditemukan"), 404
-        try:
-            if Decimal(gross_amount) != Decimal(row["amount"]):
-                return jsonify(message="jumlah pembayaran tidak sesuai"), 400
-        except InvalidOperation:
-            return jsonify(message="jumlah pembayaran tidak valid"), 400
-        current_status = row["status"]
-        if new_status == "PAID":
-            db.execute("UPDATE orders SET status='PAID',paid_at=COALESCE(paid_at,?) WHERE id=?",
-                       (datetime.now(timezone.utc).isoformat(), order_id))
-        elif current_status == "PENDING":
-            db.execute("UPDATE orders SET status=? WHERE id=?", (new_status, order_id))
-    if new_status == "PAID":
-        tickets_sent = _create_tickets_and_email(order_id)
-        sheets_synced = _sync_paid_order_to_sheets(order_id)
-        if not tickets_sent or not sheets_synced:
-            return jsonify(
-                message=(
-                    "pembayaran tercatat; pengiriman tiket atau pencatatan Sheets "
-                    "akan dicoba ulang"
+        previous = db.execute(
+            "SELECT status,order_id FROM qris_notification_events WHERE event_id=?", (event_id,)
+        ).fetchone()
+        if previous:
+            was_duplicate = True
+            order_id = previous["order_id"] if previous["status"] == "MATCHED" else None
+        else:
+            db.execute(
+                "UPDATE orders SET status='EXPIRED' WHERE status='PENDING' "
+                "AND qris_expires_at IS NOT NULL AND qris_expires_at<=?",
+                (now,),
+            )
+            order = db.execute(
+                "SELECT id FROM orders WHERE status='PENDING' AND qris_amount=? "
+                "AND qris_expires_at>? ORDER BY created_at ASC,id ASC LIMIT 1",
+                (amount, now),
+            ).fetchone()
+            if order:
+                order_id = order["id"]
+                db.execute(
+                    "UPDATE orders SET status='PAID',paid_at=COALESCE(paid_at,?) "
+                    "WHERE id=? AND status='PENDING'",
+                    (now, order_id),
                 )
-            ), 500
-    return jsonify(message="notification diterima")
+                db.execute(
+                    "INSERT INTO qris_notification_events(event_id,amount,received_at,status,order_id) "
+                    "VALUES(?,?,?,'MATCHED',?)",
+                    (event_id, amount, now, order_id),
+                )
+            else:
+                db.execute(
+                    "INSERT INTO qris_notification_events(event_id,amount,received_at,status,reason) "
+                    "VALUES(?,?,?,'UNMATCHED','NO_ELIGIBLE_PENDING_ORDER')",
+                    (event_id, amount, now),
+                )
+
+    if not order_id:
+        return jsonify(ok=True, status="UNMATCHED", message="Notifikasi disimpan untuk pemeriksaan panitia."), 202
+
+    # These operations are idempotent and are also retried by the owner's order-status request.
+    tickets_sent = _create_tickets_and_email(order_id)
+    sheets_synced = _sync_paid_order_to_sheets(order_id)
+    return jsonify(
+        ok=True,
+        status="PAID",
+        order_id=order_id,
+        duplicate=was_duplicate,
+        email_processed=bool(tickets_sent),
+        sheets_synced=bool(sheets_synced),
+    ), 200
 
 
 @store.get("/api/orders/<order_id>")
+@store.get("/api/orders/<order_id>/status")
 @login_required
 def order_status(order_id):
+    now = datetime.now(timezone.utc).isoformat()
     with _db() as db:
+        db.execute(
+            "UPDATE orders SET status='EXPIRED' WHERE id=? AND status='PENDING' "
+            "AND qris_expires_at IS NOT NULL AND qris_expires_at<=?",
+            (order_id, now),
+        )
         order = db.execute(
             "SELECT id,package,amount,discount_amount,status,created_at,paid_at,"
-            "email_sent_at,sheets_synced_at,user_id FROM orders WHERE id=?",
+            "email_sent_at,sheets_synced_at,user_id,qris_expires_at FROM orders WHERE id=?",
             (order_id,),
         ).fetchone()
         if not order or order["user_id"] != session["user_id"]:
@@ -1377,7 +1369,7 @@ def order_status(order_id):
     with _db() as db:
         order = db.execute(
             "SELECT id,package,amount,discount_amount,status,created_at,paid_at,"
-            "email_sent_at,sheets_synced_at FROM orders WHERE id=?",
+            "email_sent_at,sheets_synced_at,qris_expires_at FROM orders WHERE id=?",
             (order_id,),
         ).fetchone()
         tickets = db.execute(
@@ -1395,6 +1387,7 @@ def order_status(order_id):
                 "status",
                 "created_at",
                 "paid_at",
+                "qris_expires_at",
             )
         },
         email_sent=bool(order["email_sent_at"]),

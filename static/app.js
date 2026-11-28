@@ -33,9 +33,11 @@
   let selectedPackage = "Single";
   let pendingCheckoutPackage = null;
   let currentOrder = null;
+  let currentCheckoutPayload = null;
   let pollTimer = null;
-  let pollAttempt = 0;
   let pollInFlight = false;
+  let countdownTimer = null;
+  let qrisExpiresAt = null;
   let paidFollowupTimer = null;
   let paidFollowupAttempt = 0;
   let voucherDiscount = 0;
@@ -474,43 +476,31 @@
       buyerEmail = "";
     }
   }
-  async function loadSnap(url) {
-    if (window.snap) return;
-    await new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = url;
-      script.setAttribute("data-client-key", window.intoSnapClientKey || "");
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("Pilihan pembayaran belum terbuka. Coba muat ulang halaman."));
-      document.head.appendChild(script);
-    });
+  function renderQrisOrder(result) {
+    currentOrder = result.order_id;
+    qrisExpiresAt = new Date(result.qris_expires_at);
+    document.querySelector("#payment-order-id").textContent = result.order_id;
+    document.querySelector("#payment-order-amount").textContent = money(result.amount);
+    document.querySelector("#payment-order-status").textContent = "Menunggu pembayaran";
+    document.querySelector("#payment-message").textContent = "";
+    document.querySelector("#payment-qris-image").src = result.qris_image;
+    document.querySelector("#payment-instructions").textContent = result.payment_instructions;
+    document.querySelector("#qris-payment").hidden = false;
+    document.querySelector("#recreate-qris").hidden = true;
+    if (!paymentModal.open) paymentModal.showModal();
+    updateQrisCountdown();
+    clearInterval(countdownTimer);
+    countdownTimer = setInterval(updateQrisCountdown, 1000);
+    window.clearTimeout(pollTimer);
+    pollTimer = null;
+    scheduleStatusPoll();
   }
-  function ensureSnapContainer() {
-    let container = document.querySelector("#snap-container");
-    if (container) return container;
-
-    // A running Flask process can keep an older compiled Jinja template in
-    // memory while serving the newly refreshed JavaScript and CSS. Upgrade
-    // that older payment modal in place instead of failing on a missing node.
-    const actions = document.querySelector("#payment-modal .payment-actions");
-    if (!actions) return null;
-    document.querySelector("#open-snap")?.remove();
-
-    const shell = document.createElement("div");
-    shell.className = "snap-embed-shell";
-    shell.setAttribute("aria-label", "Pilihan metode dan instruksi pembayaran Midtrans");
-    container = document.createElement("div");
-    container.id = "snap-container";
-    shell.append(container);
-    actions.before(shell);
-
-    const lead = document.querySelector("#payment-modal .modal-lead");
-    if (lead) {
-      lead.textContent =
-        "Pilih QRIS, akun virtual, atau dompet digital di bawah ini. " +
-        "Status pembayaran akan diperbarui otomatis. Kamu juga bisa mengeceknya kapan saja.";
-    }
-    return container;
+  function updateQrisCountdown() {
+    const seconds = Math.max(0, Math.ceil((qrisExpiresAt - Date.now()) / 1000));
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    document.querySelector("#qris-countdown").textContent =
+      `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
   }
   function participantsFromForm() {
     return Array.from({ length: sizes[selectedPackage] }, (_, index) => {
@@ -536,21 +526,15 @@
         voucher_code: document.querySelector("#voucher-code").value.trim(),
         participants: participantsFromForm(),
       };
+      currentCheckoutPayload = payload;
       const result = await api("/api/orders", payload);
-      currentOrder = result.order_id;
       window.clearTimeout(pollTimer);
       window.clearTimeout(paidFollowupTimer);
       pollTimer = null;
       paidFollowupTimer = null;
-      pollAttempt = 0;
       paidFollowupAttempt = 0;
       checkoutModal.close();
-      document.querySelector("#payment-order-id").textContent = result.order_id;
-      document.querySelector("#payment-order-amount").textContent = money(result.amount);
-      document.querySelector("#payment-order-status").textContent = "Menunggu pembayaran";
-      document.querySelector("#payment-message").textContent = "";
-      window.intoSnapClientKey = result.snap_client_key;
-      paymentModal.showModal();
+      renderQrisOrder(result);
       if (
         payload.voucher_code &&
         result.voucher_message
@@ -559,12 +543,7 @@
         // with a created order (including BA-specific wording) confirms acceptance.
         message(document.querySelector("#payment-message"), result.voucher_message, "success");
       }
-      try {
-        await mountSnap(result.snap_url, result.snap_token);
-      } catch (error) {
-        message(document.querySelector("#payment-message"), error.message, "error");
-      }
-      scheduleStatusPoll();
+
     } catch (error) {
       if (error.status === 401) {
         checkoutModal.close();
@@ -575,39 +554,20 @@
     }
   });
 
-  async function mountSnap(url, token) {
-    if (!token || !url) {
-      message(
-        document.querySelector("#payment-message"),
-        "Pembayaran belum bisa dibuka. Muat ulang halaman, lalu coba lagi.",
-        "error",
-      );
-      return;
-    }
+  document.querySelector("#check-status").addEventListener("click", () => pollStatus(true));
+  document.querySelector("#recreate-qris").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    if (!currentCheckoutPayload) return;
+    button.disabled = true;
     try {
-      await loadSnap(url);
+      const result = await api("/api/orders", currentCheckoutPayload);
+      renderQrisOrder(result);
     } catch (error) {
       message(document.querySelector("#payment-message"), error.message, "error");
-      return;
+    } finally {
+      button.disabled = false;
     }
-    const container = ensureSnapContainer();
-    if (!container)
-      throw new Error("Pilihan pembayaran belum muncul. Muat ulang halaman, lalu coba lagi.");
-    container.replaceChildren();
-    window.snap.embed(token, {
-      embedId: "snap-container",
-      onSuccess: () => pollStatus(true),
-      onPending: () => pollStatus(true),
-      onError: () =>
-        message(
-          document.querySelector("#payment-message"),
-          "Pembayaran belum berhasil. Periksa kembali detailnya atau pilih metode lain.",
-          "error",
-        ),
-      onClose: () => pollStatus(true),
-    });
-  }
-  document.querySelector("#check-status").addEventListener("click", () => pollStatus(true));
+  });
   function renderPaidStatus(data) {
     const lead = document.querySelector("#success-modal .modal-lead");
     const messages = [];
@@ -663,14 +623,11 @@
     );
   }
   function scheduleStatusPoll() {
-    if (!currentOrder || !paymentModal.open || pollTimer) return;
-    const delays = [8000, 15000, 30000, 60000];
-    const delay = delays[Math.min(pollAttempt, delays.length - 1)];
-    pollAttempt += 1;
+    if (!currentOrder || !paymentModal.open || pollTimer || pollInFlight) return;
     pollTimer = window.setTimeout(() => {
       pollTimer = null;
       pollStatus();
-    }, delay + Math.random() * delay * 0.2);
+    }, 3000);
   }
   async function pollStatus(showError = false) {
     if (!currentOrder || !account || pollInFlight) return;
@@ -679,7 +636,7 @@
     pollInFlight = true;
     let shouldReschedule = false;
     try {
-      const response = await fetch(`/api/orders/${encodeURIComponent(currentOrder)}`, {
+      const response = await fetch(`/api/orders/${encodeURIComponent(currentOrder)}/status`, {
         credentials: "same-origin",
       });
       const data = await response.json();
@@ -712,6 +669,10 @@
           statusLabels[order.status] || "Status sedang diperbarui";
         window.clearTimeout(pollTimer);
         pollTimer = null;
+        if (order.status === "EXPIRED") {
+          document.querySelector("#qris-payment").hidden = true;
+          document.querySelector("#recreate-qris").hidden = false;
+        }
       } else {
         shouldReschedule = true;
       }
@@ -732,6 +693,8 @@
   paymentModal.addEventListener("close", () => {
     window.clearTimeout(pollTimer);
     pollTimer = null;
+    window.clearInterval(countdownTimer);
+    countdownTimer = null;
   });
   function escapeHtml(value) {
     const element = document.createElement("span");

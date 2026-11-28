@@ -148,6 +148,25 @@
         </table>
       </div>{% else %}<p class="empty-state">Data sekolah akan tampil setelah transaksi pertama lunas.</p>{% endif %}
     </section>
+    <section class="panel school-table-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">PEMERIKSAAN PEMBAYARAN</p>
+          <h2>Notifikasi QRIS belum cocok</h2>
+        </div>
+      </div>
+      {% if unmatched_qris_events %}<div class="table-scroll">
+        <table>
+          <thead><tr><th>ID notifikasi</th><th>Nominal</th><th>Diterima (UTC)</th><th>Catatan</th></tr></thead>
+          <tbody>{% for event in unmatched_qris_events %}<tr>
+            <td>{{ event.event_id }}</td>
+            <td>Rp{{ '{:,.0f}'.format(event.amount).replace(',', '.') }}</td>
+            <td>{{ event.received_at }}</td>
+            <td>{{ event.reason or 'Perlu dicocokkan manual dengan mutasi merchant' }}</td>
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>{% else %}<p class="empty-state">Belum ada notifikasi QRIS yang menunggu pemeriksaan.</p>{% endif %}
+    </section>
     <p class="dash-foot"><a href="/">← Kembali ke situs InTO UGM</a><span>Grafik hanya menghitung pesanan yang sudah
         dibayar, kecuali bagian “belum dibayar”.</span></p>
   </main>
