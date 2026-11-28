@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dashboard Admin · InTO UGM 2027</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261030-1') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-ux1') }}" />
 </head>
 
 <body class="dashboard-page">
@@ -170,6 +170,7 @@
     <p class="dash-foot"><a href="/">← Kembali ke situs InTO UGM</a><span>Grafik hanya menghitung pesanan yang sudah
         dibayar, kecuali bagian “belum dibayar”.</span></p>
   </main>
+  <script src="{{ url_for('static', filename='ui-feedback.js', v='20261128-1') }}" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     const palette = ['#80ddf9', '#8bb9ff', '#baa7ff', '#ffca83', '#75e0c4', '#ff93ae', '#c9e887', '#efa7ff'];

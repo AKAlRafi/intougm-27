@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dashboard Brand Ambassador</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261017-4') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-ux1') }}" />
 </head>
 
 <body class="dashboard-page">
@@ -143,13 +143,25 @@
     <p class="dash-foot"><a href="/">← Kembali ke situs InTO UGM</a><span>Jumlah dihitung dari pesanan yang sudah
         dibayar dengan kodemu.</span></p>
   </main>
+  <script src="{{ url_for('static', filename='ui-feedback.js', v='20261128-1') }}" defer></script>
   <script>
     document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(button.dataset.copy); document.querySelector('.copy-status').textContent = 'Berhasil disalin!'; }
-      catch (_) { const input = document.querySelector('#ba-link'); input.select(); document.execCommand('copy'); document.querySelector('.copy-status').textContent = 'Tautan disalin.'; }
+      if (button.disabled) return;
+      window.setButtonLoading(button, true, 'Menyalin...');
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        await window.uiFeedback.flashButton(button, 'Berhasil disalin!', 350);
+        document.querySelector('.copy-status').textContent = 'Berhasil disalin!';
+      }
+      catch (_) {
+        const input = document.querySelector('#ba-link'); input.select(); document.execCommand('copy');
+        document.querySelector('.copy-status').textContent = 'Tautan disalin.';
+        await window.uiFeedback.flashButton(button, 'Berhasil disalin!', 350);
+      }
+      finally { window.setButtonLoading(button, false); }
     }));
   </script>
-  <script src="{{ url_for('static', filename='dashboard_missions.js', v='20261017-4') }}" defer></script>
+  <script src="{{ url_for('static', filename='dashboard_missions.js', v='20261128-ux1') }}" defer></script>
 </body>
 
 </html>

@@ -919,6 +919,23 @@ button:disabled {
   border-radius: 50%;
   animation: register-spin 700ms linear infinite;
 }
+.ui-loading-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.ui-button-loading,
+button[aria-busy="true"] {
+  cursor: not-allowed !important;
+  opacity: 0.78;
+}
+.ui-button-success { cursor: wait; }
+.ui-feedback-enter { animation: ui-feedback-in 220ms ease-out both; }
+@keyframes ui-feedback-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @keyframes register-spin {
   to { transform: rotate(360deg); }
 }
@@ -1040,6 +1057,33 @@ button:disabled {
   padding: 10px;
   border-radius: 10px;
   background: white;
+}
+.qris-skeleton {
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #d7e1e8 25%, #f0f4f7 40%, #d7e1e8 60%);
+  background-size: 220% 100%;
+  animation: qris-skeleton-shimmer 1.2s ease-in-out infinite;
+}
+.qris-skeleton[hidden] { display: none; }
+@keyframes qris-skeleton-shimmer {
+  to { background-position-x: -220%; }
+}
+.qris-pending-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.qris-pending-indicator .loading-spinner {
+  border-color: rgba(165, 234, 255, 0.3);
+  border-top-color: #a5eaff;
+}
+.qris-pending-indicator[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .qris-skeleton { animation: none; background: #d7e1e8; }
+  .ui-feedback-enter { animation: none; }
 }
 .qris-payment p {
   margin: 0;

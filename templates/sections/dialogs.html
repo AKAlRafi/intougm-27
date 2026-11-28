@@ -30,6 +30,7 @@
   <form
     id="login-form"
     class="modal-form"
+    data-ui-async
     method="post"
     action="{{ url_for('store.login_form') }}"
     {% if auth_view == 'register' %}hidden{% endif %}
@@ -71,6 +72,7 @@
   <form
     id="register-form"
     class="modal-form"
+    data-ui-async
     method="post"
     action="{{ url_for('store.register_form') }}"
     {% if auth_view != 'register' %}hidden{% endif %}
@@ -168,7 +170,7 @@
   <p class="modal-lead">
     Isi data semua peserta. Setelah pembayaran, tiket akan dikirim ke alamat email masing-masing.
   </p>
-  <form id="checkout-form" method="post" action="/api/orders">
+  <form id="checkout-form" method="post" action="/api/orders" data-ui-async>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
     <div id="checkout-participants" class="checkout-participants"></div>
     <div class="voucher-row">
@@ -210,9 +212,11 @@
     <strong id="payment-order-status">Menunggu pembayaran</strong>
   </div>
   <div class="qris-payment" id="qris-payment">
+    <div class="qris-skeleton" id="qris-skeleton" aria-label="QRIS sedang dibuat" hidden></div>
     <img id="payment-qris-image" alt="QRIS pembayaran pesanan" />
     <p id="payment-instructions">Pindai QRIS dan ikuti instruksi di aplikasi pembayaran.</p>
     <p class="qris-countdown">Selesaikan pembayaran dalam <strong id="qris-countdown">10:00</strong></p>
+    <p class="qris-pending-indicator" id="payment-pending-indicator" role="status"><span class="loading-spinner" aria-hidden="true"></span>Mengecek pembayaran masuk secara otomatis...</p>
   </div>
   <div class="payment-actions">
     <button class="button button-light" id="check-status" type="button">Cek pembayaran</button>

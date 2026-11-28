@@ -71,8 +71,7 @@
     }
   };
   const message = (element, text, state = "") => {
-    element.textContent = text;
-    element.dataset.state = state;
+    window.uiFeedback.showFeedback(element, text, state);
   };
   const showAuth = (tab = "login", resumePackage = null) => {
     pendingCheckoutPackage = resumePackage;
@@ -220,7 +219,16 @@
     event.preventDefault();
     showAuth("register");
   });
-  navProfile.addEventListener("click", logoutAccount);
+  navProfile.addEventListener("click", async (event) => {
+    event.preventDefault();
+    if (navProfile.getAttribute("aria-busy") === "true") return;
+    window.setButtonLoading(navProfile, true, "Keluar...");
+    try {
+      await logoutAccount();
+    } finally {
+      window.setButtonLoading(navProfile, false);
+    }
+  });
   document.querySelectorAll("[data-auth-tab]").forEach((button) =>
     button.addEventListener("click", (event) => {
       event.preventDefault();
@@ -284,14 +292,11 @@
     const submitButton = form.querySelector(".register-submit");
     if (submitButton.disabled) return;
     const email = form.elements.email.value.trim();
-    const defaultButtonContent = submitButton.innerHTML;
     message(status, "", "");
-    submitButton.disabled = true;
-    submitButton.setAttribute("aria-busy", "true");
-    submitButton.innerHTML =
-      '<span class="register-loading-state"><span class="loading-spinner" aria-hidden="true"></span>Memproses pendaftaran...</span><span aria-hidden="true">…</span>';
+    window.setButtonLoading(submitButton, true, "Memproses pendaftaran...");
     try {
       const result = await api("/api/register", formData(form));
+      await window.uiFeedback.flashButton(submitButton, "Berhasil!", 300);
       message(status, result.message, "success");
       form.reset();
       // Keep the address handy so the user can request another link without
@@ -309,14 +314,8 @@
         message(status, error.message, "error");
       }
     } finally {
-      submitButton.disabled = false;
-      submitButton.removeAttribute("aria-busy");
-      submitButton.innerHTML = defaultButtonContent;
+      window.setButtonLoading(submitButton, false);
     }
-  });
-  const registerForm = document.querySelector("#register-form");
-  registerForm.querySelector(".register-submit").addEventListener("click", () => {
-    message(registerForm.querySelector(".form-message"), "", "");
   });
   document.querySelector("#registration-success-login").addEventListener("click", () => {
     registrationSuccessModal.close();
@@ -326,8 +325,13 @@
     event.preventDefault();
     const form = event.currentTarget;
     const status = form.querySelector(".form-message");
+    const submitButton = form.querySelector('[type="submit"]');
+    if (submitButton.disabled) return;
+    message(status, "", "");
+    window.setButtonLoading(submitButton, true, "Sedang masuk...");
     try {
       const result = await api("/api/login", formData(form));
+      await window.uiFeedback.flashButton(submitButton, "Berhasil!", 300);
       setAccount(result.name, result.user?.role);
       csrfToken = result.csrf_token;
       authModal.close();
@@ -336,21 +340,27 @@
       if (packageToResume) openCheckout(packageToResume);
     } catch (error) {
       message(status, error.message, "error");
+    } finally {
+      window.setButtonLoading(submitButton, false);
     }
   });
-  document.querySelector("#resend-verification").addEventListener("click", async () => {
+  document.querySelector("#resend-verification").addEventListener("click", async (event) => {
     const form = document.querySelector("#login-form");
     const status = form.querySelector(".form-message");
+    const button = event.currentTarget;
     const email = form.elements.email.value.trim();
-    if (!email) {
-      message(status, "Isi alamat emailmu dulu, ya.", "error");
-      return;
-    }
+    if (button.disabled) return;
+    message(status, "", "");
+    window.setButtonLoading(button, true, "Mengirim tautan...");
     try {
+      if (!email) throw new Error("Isi alamat emailmu dulu, ya.");
       const result = await api("/api/auth/resend-verification", { email });
+      await window.uiFeedback.flashButton(button, "Terkirim!", 350);
       message(status, result.message, "success");
     } catch (error) {
       message(status, error.message, "error");
+    } finally {
+      window.setButtonLoading(button, false);
     }
   });
 
@@ -430,34 +440,45 @@
     if (referralFromUrl) document.querySelector("#apply-voucher").click();
   }
   document.querySelectorAll(".purchase-trigger").forEach((button) =>
-    button.addEventListener("click", (event) => {
+    button.addEventListener("click", async (event) => {
       event.preventDefault();
       selectedPackage = button.dataset.package;
       if (!account) {
         showAuth("login", selectedPackage);
         return;
       }
-      openCheckout(selectedPackage);
+      window.setButtonLoading(button, true, "Menyiapkan formulir...");
+      try {
+        await openCheckout(selectedPackage);
+      } finally {
+        window.setButtonLoading(button, false);
+      }
     }),
   );
 
-  document.querySelector("#apply-voucher").addEventListener("click", async () => {
+  document.querySelector("#apply-voucher").addEventListener("click", async (event) => {
     const status = document.querySelector("#voucher-message");
     const code = document.querySelector("#voucher-code").value.trim();
-    if (!code) {
-      voucherDiscount = 0;
-      document.querySelector("#checkout-total").textContent = money(prices[selectedPackage]);
-      message(status, "Isi kode vouchernya dulu, ya.", "error");
-      return;
-    }
+    const button = event.currentTarget;
+    if (button.disabled) return;
+    message(status, "", "");
+    window.setButtonLoading(button, true, "Memeriksa kode...");
     try {
+      if (!code) {
+        voucherDiscount = 0;
+        document.querySelector("#checkout-total").textContent = money(prices[selectedPackage]);
+        throw new Error("Isi kode vouchernya dulu, ya.");
+      }
       const result = await api("/api/vouchers/validate", { package: selectedPackage, code });
       if (Number.isFinite(result.base_price)) prices[selectedPackage] = result.base_price;
       voucherDiscount = result.discount_amount;
       document.querySelector("#checkout-total").textContent = money(result.total);
+      if (result.valid) await window.uiFeedback.flashButton(button, "Kode diterapkan!", 350);
       message(status, result.message, result.valid ? "success" : "error");
     } catch (error) {
       message(status, error.message, "error");
+    } finally {
+      window.setButtonLoading(button, false);
     }
   });
 
@@ -483,9 +504,12 @@
     document.querySelector("#payment-order-amount").textContent = money(result.amount);
     document.querySelector("#payment-order-status").textContent = "Menunggu pembayaran";
     document.querySelector("#payment-message").textContent = "";
+    document.querySelector("#qris-skeleton").hidden = true;
     document.querySelector("#payment-qris-image").src = result.qris_image;
+    document.querySelector("#payment-qris-image").hidden = false;
     document.querySelector("#payment-instructions").textContent = result.payment_instructions;
     document.querySelector("#qris-payment").hidden = false;
+    document.querySelector("#payment-pending-indicator").hidden = false;
     document.querySelector("#recreate-qris").hidden = true;
     if (!paymentModal.open) paymentModal.showModal();
     updateQrisCountdown();
@@ -494,6 +518,18 @@
     window.clearTimeout(pollTimer);
     pollTimer = null;
     scheduleStatusPoll();
+  }
+  function showQrisLoading() {
+    document.querySelector("#payment-order-status").textContent = "Membuat QRIS...";
+    document.querySelector("#payment-qris-image").hidden = true;
+    document.querySelector("#qris-skeleton").hidden = false;
+    document.querySelector("#payment-pending-indicator").hidden = true;
+    document.querySelector("#qris-payment").hidden = false;
+    if (!paymentModal.open) paymentModal.showModal();
+  }
+  function hideQrisLoading() {
+    document.querySelector("#qris-skeleton").hidden = true;
+    document.querySelector("#payment-qris-image").hidden = false;
   }
   function updateQrisCountdown() {
     const seconds = Math.max(0, Math.ceil((qrisExpiresAt - Date.now()) / 1000));
@@ -518,7 +554,10 @@
     const form = event.currentTarget;
     const status = document.querySelector("#checkout-message");
     const button = form.querySelector('[type="submit"]');
-    button.disabled = true;
+    if (button.disabled) return;
+    message(status, "", "");
+    window.setButtonLoading(button, true, "Membuat QRIS...");
+    showQrisLoading();
     try {
       await hydrateBuyerEmail();
       const payload = {
@@ -533,6 +572,7 @@
       pollTimer = null;
       paidFollowupTimer = null;
       paidFollowupAttempt = 0;
+      await window.uiFeedback.flashButton(button, "QRIS berhasil dibuat!", 300);
       checkoutModal.close();
       renderQrisOrder(result);
       if (
@@ -546,26 +586,45 @@
 
     } catch (error) {
       if (error.status === 401) {
+        paymentModal.close();
         checkoutModal.close();
         showAuth("login", selectedPackage);
-      } else message(status, error.message, "error");
+      } else {
+        hideQrisLoading();
+        document.querySelector("#qris-payment").hidden = true;
+        paymentModal.close();
+        message(status, error.message, "error");
+      }
     } finally {
-      button.disabled = false;
+      window.setButtonLoading(button, false);
     }
   });
 
-  document.querySelector("#check-status").addEventListener("click", () => pollStatus(true));
+  document.querySelector("#check-status").addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    if (button.disabled) return;
+    message(document.querySelector("#payment-message"), "", "");
+    window.setButtonLoading(button, true, "Mengecek...");
+    void pollStatus(true, button);
+  });
   document.querySelector("#recreate-qris").addEventListener("click", async (event) => {
     const button = event.currentTarget;
     if (!currentCheckoutPayload) return;
-    button.disabled = true;
+    if (button.disabled) return;
+    message(document.querySelector("#payment-message"), "", "");
+    window.setButtonLoading(button, true, "Membuat QRIS...");
+    showQrisLoading();
     try {
       const result = await api("/api/orders", currentCheckoutPayload);
       renderQrisOrder(result);
+      await window.uiFeedback.flashButton(button, "QRIS berhasil dibuat!", 350);
     } catch (error) {
+      hideQrisLoading();
+      document.querySelector("#qris-payment").hidden = true;
+      document.querySelector("#recreate-qris").hidden = false;
       message(document.querySelector("#payment-message"), error.message, "error");
     } finally {
-      button.disabled = false;
+      window.setButtonLoading(button, false);
     }
   });
   function renderPaidStatus(data) {
@@ -629,8 +688,11 @@
       pollStatus();
     }, 3000);
   }
-  async function pollStatus(showError = false) {
-    if (!currentOrder || !account || pollInFlight) return;
+  async function pollStatus(showError = false, actionButton = null) {
+    if (!currentOrder || !account || pollInFlight) {
+      if (actionButton) window.setButtonLoading(actionButton, false);
+      return;
+    }
     window.clearTimeout(pollTimer);
     pollTimer = null;
     pollInFlight = true;
@@ -644,6 +706,7 @@
       const order = data.order;
       const statusLabels = {
         PENDING: "Menunggu pembayaran",
+        PARTIAL: "Pembayaran sedang diperiksa",
         PAID: "Pembayaran berhasil",
         EXPIRED: "Waktu pembayaran habis",
         CANCELLED: "Pembayaran dibatalkan",
@@ -652,6 +715,8 @@
       };
       document.querySelector("#payment-order-status").textContent =
         statusLabels[order.status] || "Status sedang diperbarui";
+      document.querySelector("#payment-pending-indicator").hidden =
+        !["PENDING", "PARTIAL"].includes(order.status);
       if (order.status === "PAID") {
         window.clearTimeout(pollTimer);
         pollTimer = null;
@@ -673,6 +738,7 @@
           document.querySelector("#qris-payment").hidden = true;
           document.querySelector("#recreate-qris").hidden = false;
         }
+        document.querySelector("#payment-pending-indicator").hidden = true;
       } else {
         shouldReschedule = true;
       }
@@ -687,6 +753,7 @@
       }
     } finally {
       pollInFlight = false;
+      if (actionButton) window.setButtonLoading(actionButton, false);
       if (shouldReschedule) scheduleStatusPoll();
     }
   }

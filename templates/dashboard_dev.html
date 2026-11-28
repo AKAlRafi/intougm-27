@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
   <title>Developer Console · InTO UGM 2027</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-ux1') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='dev-dashboard.css', v='20261107-1') }}" />
 </head>
 <body class="dashboard-page dev-page">
@@ -108,5 +108,6 @@
     </section>
     <p class="dash-foot"><a href="/">← Kembali ke situs</a><span>Halaman ini hanya untuk akun terverifikasi ber-role dev.</span></p>
   </main>
+  <script src="{{ url_for('static', filename='ui-feedback.js', v='20261128-1') }}" defer></script>
 </body>
 </html>

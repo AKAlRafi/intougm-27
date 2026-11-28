@@ -8,22 +8,22 @@
       feedback.setAttribute("aria-live", "polite");
       card.append(feedback);
     }
-    feedback.textContent = text;
-    feedback.dataset.state = category || "info";
+    if (window.uiFeedback) {
+      window.uiFeedback.showFeedback(feedback, text, category || "info");
+    } else {
+      feedback.textContent = text;
+      feedback.dataset.state = category || "info";
+    }
   };
 
   const submitMissionForm = async (form, submitter) => {
     const card = form.closest(".mission-item");
     const buttons = [...form.querySelectorAll('button[type="submit"], button:not([type])')];
-    const originalLabels = buttons.map((button) => button.textContent);
     const data = new FormData(form);
     if (submitter?.name) data.set(submitter.name, submitter.value);
 
-    buttons.forEach((button) => {
-      button.disabled = true;
-      button.setAttribute("aria-busy", "true");
-    });
-    if (submitter) submitter.textContent = "Memproses…";
+    if (window.uiFeedback) window.uiFeedback.showFeedback(card.querySelector(".mission-action-feedback"), "", "");
+    buttons.forEach((button) => window.setButtonLoading(button, true, form.matches(".evidence-form") ? "Mengirim bukti..." : "Menyimpan pemeriksaan..."));
     showFeedback(card, form.matches(".evidence-form") ? "Mengirim bukti…" : "Menyimpan pemeriksaan…", "info");
 
     try {
@@ -80,15 +80,12 @@
       showFeedback(card, error.message || "Koneksi gagal. Periksa jaringan lalu coba lagi.", "error");
       return false;
     } finally {
-      buttons.forEach((button, index) => {
-        button.disabled = false;
-        button.removeAttribute("aria-busy");
-        button.textContent = originalLabels[index];
-      });
+      buttons.forEach((button) => window.setButtonLoading(button, false));
     }
   };
 
   document.querySelectorAll(".evidence-form, .review-form").forEach((form) => {
+    form.dataset.uiAsync = "";
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       void submitMissionForm(form, event.submitter);

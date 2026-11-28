@@ -1104,3 +1104,13 @@ td:last-child {
         padding: 12px
     }
 }
+/* Shared click feedback for dashboard forms. */
+.ui-loading-content { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+.ui-button-loading,
+button[aria-busy="true"] { cursor: not-allowed !important; opacity: .7; }
+.loading-spinner { display: inline-block; width: 16px; height: 16px; flex: 0 0 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: register-spin 700ms linear infinite; }
+.ui-feedback-enter { animation: ui-feedback-in 220ms ease-out both; }
+.dash-alert { animation: ui-feedback-in 220ms ease-out both; }
+@keyframes register-spin { to { transform: rotate(360deg); } }
+@keyframes ui-feedback-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .loading-spinner, .ui-feedback-enter { animation: none; } }
