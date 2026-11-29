@@ -289,6 +289,7 @@ def developer_dashboard():
         "dashboard_dev.html", table_stats=table_stats, selected_table=selected_table,
         table_title=DEV_TABLE_TITLES[selected_table], rows=editable_rows, columns=display_columns,
         csrf_token=session.setdefault("csrf_token", secrets.token_urlsafe(32)),
+        current_user_id=session.get("user_id"),
         db_path=app.config["INTO_DATABASE"],
         ba_accounts=[dict(row) for row in ba_accounts],
     ))
@@ -583,6 +584,33 @@ def dashboard_admin_ba_list():
     finally:
         db.close()
     return render_template("dashboard_admin_ba_list.html", ambassadors=ambassadors)
+
+
+@app.post("/dev/users/<int:user_id>/hapus")
+@dev_required
+@csrf_required
+def delete_user_account(user_id):
+    if user_id == session.get("user_id"):
+        flash("Kamu tidak dapat menghapus akun yang sedang digunakan.", "error")
+        return redirect(url_for("developer_dashboard", table="users"))
+    db = _dashboard_db()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        user = db.execute("SELECT id,full_name,email FROM users WHERE id=?", (user_id,)).fetchone()
+        if not user:
+            abort(404)
+        # Keep review history valid while removing this account. Its orders are
+        # retained and their account FK becomes NULL via ON DELETE SET NULL.
+        db.execute("UPDATE ba_mission_submissions SET reviewed_by=NULL WHERE reviewed_by=?", (user_id,))
+        db.execute("DELETE FROM users WHERE id=?", (user_id,))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+    flash(f"Akun {user['full_name']} ({user['email']}) berhasil dihapus. Riwayat pesanan tetap disimpan.", "success")
+    return redirect(url_for("developer_dashboard", table="users"))
 
 
 @app.get("/dashboard-admin/ba/<int:ba_id>")

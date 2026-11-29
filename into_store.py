@@ -206,7 +206,7 @@ def init_store(app):
           PRIMARY KEY(referral_type, package)
         );
         CREATE TABLE IF NOT EXISTS orders (
-          id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+          id TEXT PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
           package TEXT NOT NULL, amount INTEGER NOT NULL, discount_amount INTEGER NOT NULL DEFAULT 0,
           voucher_code TEXT, status TEXT NOT NULL DEFAULT 'PENDING',
           midtrans_token TEXT, midtrans_redirect_url TEXT,
@@ -322,6 +322,52 @@ def init_store(app):
             db.execute("ALTER TABLE orders ADD COLUMN qris_amount INTEGER")
         if "qris_expires_at" not in order_columns:
             db.execute("ALTER TABLE orders ADD COLUMN qris_expires_at TEXT")
+        # Older databases required every order to retain a live account FK.
+        # Make that FK nullable with ON DELETE SET NULL so a deleted BA account
+        # cannot erase the payment/order history tied to it.
+        order_info = db.execute("PRAGMA table_info(orders)").fetchall()
+        user_id_column = next((column for column in order_info if column["name"] == "user_id"), None)
+        user_id_fk = next((row for row in db.execute("PRAGMA foreign_key_list(orders)")
+                           if row["from"] == "user_id"), None)
+        if user_id_column and (user_id_column["notnull"] or not user_id_fk or user_id_fk["on_delete"].upper() != "SET NULL"):
+            db.commit()
+            db.execute("PRAGMA foreign_keys=OFF")
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("""CREATE TABLE orders_rebuild (
+                    id TEXT PRIMARY KEY,
+                    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    package TEXT NOT NULL,
+                    amount INTEGER NOT NULL,
+                    discount_amount INTEGER NOT NULL DEFAULT 0,
+                    voucher_code TEXT,
+                    status TEXT NOT NULL DEFAULT 'PENDING',
+                    midtrans_token TEXT,
+                    midtrans_redirect_url TEXT,
+                    created_at TEXT NOT NULL,
+                    paid_at TEXT,
+                    email_sent_at TEXT,
+                    sheets_synced_at TEXT,
+                    sheets_claimed_at TEXT,
+                    qris_amount INTEGER,
+                    qris_expires_at TEXT
+                )""")
+                order_columns = [column["name"] for column in order_info]
+                quoted_columns = ",".join('"' + name.replace('"', '""') + '"' for name in order_columns)
+                db.execute(f"INSERT INTO orders_rebuild ({quoted_columns}) SELECT {quoted_columns} FROM orders")
+                db.execute("DROP TABLE orders")
+                db.execute("ALTER TABLE orders_rebuild RENAME TO orders")
+                db.execute("CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id,created_at DESC)")
+                db.execute("CREATE INDEX IF NOT EXISTS idx_orders_qris_fifo ON orders(status,qris_amount,created_at)")
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+            finally:
+                db.execute("PRAGMA foreign_keys=ON")
+        # Discard the archive from the previous BA-removal flow; deleted BA
+        # referral records must not persist outside the orders that used them.
+        db.execute("DROP TABLE IF EXISTS ba_referral_code_archive")
         db.execute("CREATE INDEX IF NOT EXISTS idx_orders_qris_fifo ON orders(status,qris_amount,created_at)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_qris_events_status ON qris_notification_events(status,received_at DESC)")
 
@@ -1154,7 +1200,7 @@ def _create_tickets_and_email(order_id):
         db.execute("BEGIN IMMEDIATE")
         order = db.execute(
             "SELECT o.*,u.full_name AS buyer_name FROM orders o "
-            "JOIN users u ON u.id=o.user_id WHERE o.id=?",
+            "LEFT JOIN users u ON u.id=o.user_id WHERE o.id=?",
             (order_id,),
         ).fetchone()
         if not order or order["status"] != "PAID":
@@ -1261,7 +1307,7 @@ def _sync_paid_order_to_sheets(order_id):
         db.execute("BEGIN IMMEDIATE")
         order = db.execute("""SELECT o.*,u.full_name AS buyer_name,u.school AS buyer_school,
             u.email AS buyer_email,u.phone AS buyer_phone
-            FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?""",
+            FROM orders o LEFT JOIN users u ON u.id=o.user_id WHERE o.id=?""",
                            (order_id,)).fetchone()
         if not order or order["status"] != "PAID":
             return False

@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS voucher_discount_settings (
 
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id),
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   package TEXT NOT NULL,
   amount INTEGER NOT NULL,
   discount_amount INTEGER NOT NULL DEFAULT 0,
