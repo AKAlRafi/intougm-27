@@ -424,7 +424,7 @@
     const voucherStatus = document.querySelector("#voucher-message");
     const isBa = account?.role === "ba";
     voucherRow.hidden = isBa;
-    message(voucherStatus, isBa ? "Diskon akun Brand Ambassador sebesar 50% diterapkan otomatis. Kode voucher tidak dapat digabungkan." : "", isBa ? "success" : "");
+    message(voucherStatus, isBa ? "Diskon akun BA dihitung otomatis dari misi yang sudah disetujui." : "", isBa ? "success" : "");
   }
   async function openCheckout(packageName) {
     selectedPackage = packageName;
@@ -526,7 +526,7 @@
     scheduleStatusPoll();
   }
   function showQrisLoading() {
-    document.querySelector("#payment-order-status").textContent = "Membuat QRIS...";
+    document.querySelector("#payment-order-status").textContent = "Memproses pesanan...";
     document.querySelector("#payment-qris-image").hidden = true;
     document.querySelector("#qris-skeleton").hidden = false;
     document.querySelector("#payment-pending-indicator").hidden = true;
@@ -562,7 +562,7 @@
     const button = form.querySelector('[type="submit"]');
     if (button.disabled) return;
     message(status, "", "");
-    window.setButtonLoading(button, true, "Membuat QRIS...");
+    window.setButtonLoading(button, true, "Memproses pesanan...");
     showQrisLoading();
     try {
       await hydrateBuyerEmail();
@@ -578,9 +578,22 @@
       pollTimer = null;
       paidFollowupTimer = null;
       paidFollowupAttempt = 0;
-      await window.uiFeedback.flashButton(button, "QRIS berhasil dibuat!", 300);
       checkoutModal.close();
-      renderQrisOrder(result);
+      if (result.free) {
+        hideQrisLoading();
+        paymentModal.close();
+        currentOrder = result.order_id;
+        await window.uiFeedback.flashButton(button, "Tiket gratis dibuat!", 300);
+        renderPaidStatus(result);
+        successModal.showModal();
+        if (!result.sheets_synced || !result.email_sent) {
+          paidFollowupAttempt = 0;
+          schedulePaidFollowup();
+        }
+      } else {
+        await window.uiFeedback.flashButton(button, "QRIS berhasil dibuat!", 300);
+        renderQrisOrder(result);
+      }
       if (
         payload.voucher_code &&
         result.voucher_message

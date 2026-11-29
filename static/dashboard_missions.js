@@ -1,4 +1,46 @@
 (() => {
+  const updateDiscountProgress = (data) => {
+    const track = document.querySelector(".ba-discount-track");
+    if (!track || !Number.isFinite(Number(data.progress_fill))) return;
+    const progress = Math.max(0, Math.min(100, Number(data.progress_fill)));
+    track.dataset.currentProgress = String(progress);
+    track.setAttribute("aria-valuenow", String(progress));
+    const fill = track.querySelector(".progress-fill");
+    if (fill) fill.style.width = `${progress}%`;
+    const progressCaption = document.querySelector("[data-progress-caption]");
+    const discount = document.querySelector("[data-current-discount]");
+    if (progressCaption) progressCaption.textContent = `${progress}%`;
+    if (discount) discount.textContent = `${data.discount_percent}%`;
+    const approved = document.querySelector("[data-approved-missions]");
+    if (approved) approved.textContent = String(data.approved_missions);
+    document.querySelectorAll(".ba-stage-breakdown [data-stage]").forEach((row) => {
+      const state = data.stages?.[row.dataset.stage];
+      if (!state) return;
+      const count = Number(state.approved) || 0;
+      const total = Number(state.total) || 0;
+      const weight = Number(row.dataset.stageWeight) || 0;
+      const contribution = total ? Math.floor(weight * count / total) : 0;
+      row.dataset.stageApproved = String(count);
+      row.dataset.stageTotal = String(total);
+      const stageCount = row.querySelector("[data-stage-count]");
+      const stageContribution = row.querySelector("[data-stage-contribution]");
+      if (stageCount) stageCount.textContent = `${count}/${total} misi disetujui`;
+      if (stageContribution) stageContribution.textContent = `+${contribution}% progres · +${Math.floor(contribution / 2)}% diskon`;
+    });
+  };
+
+  if (document.querySelector("[data-ba-progress-poll='true']")) {
+    const refreshProgress = async () => {
+      try {
+        const response = await fetch("/api/ba/discount-progress", { credentials: "same-origin" });
+        if (response.ok) updateDiscountProgress(await response.json());
+      } catch (_) {
+        // The server-rendered progress remains available if a refresh fails.
+      }
+    };
+    window.setInterval(refreshProgress, 10000);
+  }
+
   const showFeedback = (card, text, category) => {
     let feedback = card.querySelector(".mission-action-feedback");
     if (!feedback) {
@@ -55,6 +97,7 @@
         const status = card.querySelector(".mission-status");
         status.className = `mission-status ${approved ? "approved" : "rejected"}`;
         status.textContent = approved ? "Disetujui" : "Perlu diperbaiki";
+        updateDiscountProgress(result);
         const count = document.querySelector(".quest-count");
         if (count) {
           const cards = [...document.querySelectorAll(".mission-item")];

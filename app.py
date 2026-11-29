@@ -15,8 +15,9 @@ from dotenv import load_dotenv
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from werkzeug.utils import secure_filename
 from into_store import (LEGACY_PACKAGE_ALIASES, PACKAGE_PHASES, PACKAGES, _phase_datetime_local,
-                        _hash_password, csrf_required, init_store, login_required, store as store_blueprint,
-                        public_base_url, ticket_pricing)
+                        JAKARTA, _hash_password, ba_mission_progress,
+                        csrf_required, init_store,
+                        login_required, store as store_blueprint, public_base_url, ticket_pricing)
 
 # WSGI servers may start with a working directory outside the project. Resolve
 # the deployment's .env beside this file so configuration loads consistently.
@@ -134,6 +135,9 @@ DEV_EDITABLE_COLUMNS = {
         "stage": ("text", 80), "title": ("text", 180),
         "sort_order": ("integer", (0, 1_000_000)),
     },
+    "ba_stage_settings": {
+        "start_at": ("datetime_local", 40), "end_at": ("datetime_local", 40),
+    },
     "ba_referral_codes": {
         "code": ("code", 20), "active": ("select", ("0", "1")),
     },
@@ -144,6 +148,7 @@ DEV_TABLE_TITLES = {
     "ticket_pricing_settings": "Pengaturan harga", "ticket_phase_prices": "Harga tiap fase",
     "ticket_phase_referral_prices": "Harga referral tiap fase",
     "ba_missions": "Daftar misi BA", "ba_referral_codes": "Kode referral BA",
+    "ba_stage_settings": "Jadwal Stage BA",
 }
 
 
@@ -222,6 +227,14 @@ def _dev_database_value(table, column, raw_value):
         if not value or len(value) > rule:
             raise ValueError(f"{column} wajib diisi dan maksimal {rule} karakter.")
         return value
+    if kind == "datetime_local":
+        try:
+            parsed = datetime.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError(f"{column} harus berisi tanggal dan waktu yang valid.") from exc
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=JAKARTA)
+        return parsed.astimezone(JAKARTA).isoformat()
     if kind == "email":
         if len(value) > rule or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
             raise ValueError("Format email tidak valid.")
@@ -268,11 +281,20 @@ def developer_dashboard():
             controls = []
             for column, (kind, rule) in DEV_EDITABLE_COLUMNS[selected_table].items():
                 options = rule if kind == "select" else ()
+                cell_value = row[column]
+                if kind == "datetime_local" and cell_value:
+                    try:
+                        cell_datetime = datetime.fromisoformat(cell_value)
+                        if cell_datetime.tzinfo is None:
+                            cell_datetime = cell_datetime.replace(tzinfo=JAKARTA)
+                        cell_value = cell_datetime.astimezone(JAKARTA).strftime("%Y-%m-%dT%H:%M:%S")
+                    except (TypeError, ValueError):
+                        cell_value = ""
                 controls.append({
                     "name": column,
                     "label": column.replace("_", " ").title(),
-                    "kind": "number" if kind.startswith("integer") else "select" if kind == "select" else "email" if kind == "email" else "text",
-                    "value": "" if row[column] is None else str(row[column]),
+                    "kind": "number" if kind.startswith("integer") else "select" if kind == "select" else "email" if kind == "email" else "datetime-local" if kind == "datetime_local" else "text",
+                    "value": "" if cell_value is None else str(cell_value),
                     "options": options,
                     "optional": kind in {"text_optional", "integer_optional"},
                 })
@@ -319,6 +341,24 @@ def developer_update_row(table, row_id):
         existing = db.execute(f'SELECT * FROM "{table}" WHERE rowid=?', (row_id,)).fetchone()
         if not existing:
             abort(404)
+        if table == "ba_stage_settings":
+            schedule_rows = db.execute("SELECT stage,start_at,end_at FROM ba_stage_settings").fetchall()
+            schedule = {row["stage"]: (row["start_at"], row["end_at"]) for row in schedule_rows}
+            schedule[existing["stage"]] = (values["start_at"], values["end_at"])
+            try:
+                parsed_schedule = {
+                    stage: tuple(datetime.fromisoformat(value) for value in window)
+                    for stage, window in schedule.items()
+                }
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Jadwal semua Stage harus berisi tanggal dan waktu yang valid.") from exc
+            for stage, (start_at, end_at) in parsed_schedule.items():
+                if start_at >= end_at:
+                    raise ValueError(f"Waktu selesai {stage} harus setelah waktu mulainya.")
+            ordered_stages = ("Stage 1", "Stage 2", "Stage 3")
+            for previous, following in zip(ordered_stages, ordered_stages[1:]):
+                if parsed_schedule[previous][1] >= parsed_schedule[following][0]:
+                    raise ValueError(f"Jadwal {following} harus dimulai setelah tenggat {previous}.")
         if table == "users" and existing["role"] == "dev" and values["role"] != "dev":
             dev_count = db.execute("SELECT COUNT(*) FROM users WHERE role='dev'").fetchone()[0]
             if dev_count <= 1:
@@ -499,11 +539,56 @@ def _render_ba_dashboard(ba_id, admin_view):
             "(SELECT code FROM ba_referral_codes WHERE ba_user_id=?) AND status='PAID'", (ba_id,)
         ).fetchone()[0]
         recent_orders = db.execute(
-            "SELECT id,package,amount,paid_at FROM orders WHERE voucher_code IN "
-            "(SELECT code FROM ba_referral_codes WHERE ba_user_id=?) AND status='PAID' "
-            "ORDER BY paid_at DESC LIMIT 8", (ba_id,)
+            """SELECT o.id,o.package,o.amount,o.paid_at,p.full_name AS buyer_name
+               FROM orders o JOIN order_participants p ON p.order_id=o.id
+               WHERE o.voucher_code IN (SELECT code FROM ba_referral_codes WHERE ba_user_id=?)
+                 AND o.status='PAID'
+               ORDER BY o.paid_at DESC,p.id ASC""", (ba_id,)
         ).fetchall()
-        missions = db.execute("""SELECT m.mission_key,m.stage,m.title,m.description,m.starts_at,m.ends_at,
+        mission_progress = ba_mission_progress(db, ba_id)
+        progress_fill = mission_progress["progress"]
+        discount_percent = min(100, 50 + progress_fill // 2)
+        approved_quests = mission_progress["approved"]
+        total_quests = mission_progress["total"]
+        stage_milestones = []
+        stage_labels = ("Stage 1", "Stage 2", "Stage 3")
+        stage_weights = {"Stage 1": 30, "Stage 2": 30, "Stage 3": 40}
+        months_id = ("Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                     "Juli", "Agustus", "September", "Oktober", "November", "Desember")
+        current_stage_time = datetime.now(timezone.utc)
+        for stage_label in stage_labels:
+            if stage_label == "Stage 2" and not mission_progress["stage2_allowed"]:
+                continue
+            if stage_label == "Stage 3" and not mission_progress["stage3_allowed"]:
+                continue
+            starts_at = mission_progress["stage_starts"].get(stage_label)
+            stage_visible = (stage_label == "Stage 1" or
+                             (starts_at and starts_at <= current_stage_time))
+            if not stage_visible:
+                continue
+            stage_state = mission_progress["stages"].get(stage_label, {"approved": 0, "total": 0})
+            approved_in_stage, total_in_stage = stage_state["approved"], stage_state["total"]
+            contribution = stage_weights[stage_label] * approved_in_stage // total_in_stage if total_in_stage else 0
+            start_local = mission_progress["stage_starts"].get(stage_label)
+            end_local = mission_progress["stage_deadlines"].get(stage_label)
+            if start_local and end_local:
+                start_local = start_local.astimezone(JAKARTA)
+                end_local = end_local.astimezone(JAKARTA)
+                window = (f"{start_local.day} {months_id[start_local.month - 1]} – "
+                          f"{end_local.day} {months_id[end_local.month - 1]} {end_local.year}")
+            else:
+                window = "Jadwal belum diatur"
+            stage_milestones.append({
+                "stage": stage_label,
+                "approved": approved_in_stage,
+                "total": total_in_stage,
+                "complete": total_in_stage > 0 and approved_in_stage == total_in_stage,
+                "weight": stage_weights[stage_label],
+                "contribution": contribution,
+                "discount_contribution": contribution // 2,
+                "window": window,
+            })
+        all_missions = db.execute("""SELECT m.mission_key,m.stage,m.title,m.description,m.starts_at,m.ends_at,
               m.resource_url,m.link_required,m.sort_order,
               s.id AS submission_id,s.file_name,s.mime_type,s.status,s.submitted_at,
               s.reviewed_at,s.review_note,s.evidence_link
@@ -511,23 +596,47 @@ def _render_ba_dashboard(ba_id, admin_view):
               ON s.mission_key=m.mission_key AND s.ba_user_id=?
             WHERE m.is_active=1 ORDER BY m.sort_order""", (ba_id,)).fetchall()
         now = datetime.now(timezone.utc)
-        months_id = ("Januari", "Februari", "Maret", "April", "Mei", "Juni",
-                     "Juli", "Agustus", "September", "Oktober", "November", "Desember")
-        missions = [dict(mission) for mission in missions]
-        for mission in missions:
+        missions = []
+        for row in all_missions:
+            stage = row["stage"]
+            stage_start = mission_progress["stage_starts"].get(stage)
+            stage_end = mission_progress["stage_deadlines"].get(stage)
+            if stage == "Stage 2" and (not mission_progress["stage2_allowed"] or not stage_start or now < stage_start):
+                continue
+            if stage == "Stage 3" and (not mission_progress["stage3_allowed"] or not stage_start or now < stage_start):
+                continue
+            mission = dict(row)
+            mission["late_approval"] = False
+            if (mission["stage"] in {"Stage 1", "Stage 2", "Stage 3"} and
+                    mission["status"] == "APPROVED" and
+                    stage_end and mission["reviewed_at"]):
+                reviewed_at = datetime.fromisoformat(mission["reviewed_at"])
+                if reviewed_at.tzinfo is None:
+                    reviewed_at = reviewed_at.replace(tzinfo=timezone.utc)
+                mission["late_approval"] = reviewed_at.astimezone(timezone.utc) > stage_end
             try:
-                start = datetime.fromisoformat(mission["starts_at"])
-                end = datetime.fromisoformat(mission["ends_at"])
+                mission_start = datetime.fromisoformat(mission["starts_at"])
+                if mission_start.tzinfo is None:
+                    mission_start = mission_start.replace(tzinfo=timezone.utc)
+                start = max(mission_start.astimezone(timezone.utc), stage_start) if stage_start else mission_start.astimezone(timezone.utc)
+                end = stage_end or datetime.fromisoformat(mission["ends_at"])
+                if end.tzinfo is None:
+                    end = end.replace(tzinfo=timezone.utc)
+                start_local = start.astimezone(JAKARTA)
+                end_local = end.astimezone(JAKARTA)
                 mission["can_submit"] = (
-                    start <= now <= end
+                    start <= now <= end and
+                    (stage != "Stage 2" or mission_progress["stage2_allowed"]) and
+                    (stage != "Stage 3" or mission_progress["stage3_allowed"])
                 )
                 mission["period_label"] = (
-                    f"{start.day} {months_id[start.month - 1]} – {end.day} "
-                    f"{months_id[end.month - 1]} {end.year}, 23.59 WIB"
+                    f"{start_local.day} {months_id[start_local.month - 1]} – {end_local.day} "
+                    f"{months_id[end_local.month - 1]} {end_local.year}, 23.59 WIB"
                 )
             except (TypeError, ValueError):
                 mission["can_submit"] = False
                 mission["period_label"] = "Jadwal belum tersedia"
+            missions.append(mission)
     finally:
         db.close()
     db = _dashboard_db()
@@ -540,17 +649,37 @@ def _render_ba_dashboard(ba_id, admin_view):
     referral_link = f"{public_base_url()}/?ref={code}#paket" if code else ""
     return render_template(
         "dashboard_ba.html", name=profile["full_name"], school=profile["school"], code=code,
-        redeemed=redeemed, progress=min(redeemed, 10), phase=pricing["phase"],
+        redeemed=redeemed, progress=progress_fill, phase=pricing["phase"],
+        discount_percent=discount_percent, approved_quests=approved_quests,
+        total_quests=total_quests,
+        progress_fill=progress_fill, stage_milestones=stage_milestones,
+        stage1_locked=mission_progress["stage1_locked"],
+        stage2_deadline_missed=mission_progress["stage2_deadline_missed"],
+        per_quest_discount=(50 / total_quests if total_quests else 0),
         ticket_price=ticket_price, referral_price=referral_price,
         referral_available=(pricing["phase"] != "Early Bird" and referral_price > 0),
         referral_link=referral_link,
         recent_orders=recent_orders, missions=missions, admin_view=admin_view,
-        stage_dates={
-            "Stage 1": "15–30 Desember 2026",
-            "Stage 2": "1–9 Januari 2027",
-            "Stage 3": "10–21 Januari 2027",
-        },
         ba_id=ba_id, csrf_token=session.setdefault("csrf_token", secrets.token_urlsafe(32)),
+    )
+
+
+@app.get("/api/ba/discount-progress")
+@ba_member_required
+def ba_discount_progress_status():
+    ba_id = session["user_id"]
+    db = _dashboard_db()
+    try:
+        mission_progress = ba_mission_progress(db, ba_id)
+    finally:
+        db.close()
+    return jsonify(
+        discount_percent=min(100, 50 + mission_progress["progress"] // 2),
+        progress_fill=mission_progress["progress"],
+        approved_missions=mission_progress["approved"],
+        mission_total=mission_progress["total"],
+        stages=mission_progress["stages"],
+        stage1_locked=mission_progress["stage1_locked"],
     )
 
 
@@ -663,17 +792,32 @@ def upload_ba_mission_evidence(mission_key):
     evidence_link = request.form.get("evidence_link", "").strip()
     db = _dashboard_db()
     try:
-        mission = db.execute("SELECT starts_at,ends_at,link_required FROM ba_missions WHERE mission_key=? AND is_active=1",
+        mission = db.execute("SELECT stage,starts_at,ends_at,link_required FROM ba_missions WHERE mission_key=? AND is_active=1",
                              (mission_key,)).fetchone()
         if not mission:
             abort(404)
+        mission_progress = ba_mission_progress(db, session["user_id"])
+        if mission["stage"] == "Stage 2" and not mission_progress["stage1_complete_by_deadline"]:
+            return _mission_action_response(
+                "Stage 2 hanya terbuka jika semua misi Stage 1 disetujui admin sebelum tenggat Stage 1.",
+                "error", "dashboard_ba")
+        if mission["stage"] == "Stage 3" and not mission_progress["stage2_complete_by_deadline"]:
+            return _mission_action_response(
+                "Stage 3 hanya terbuka jika semua misi Stage 2 disetujui admin sebelum tenggat Stage 2.",
+                "error", "dashboard_ba")
         now = datetime.now(timezone.utc)
         try:
-            starts_at = datetime.fromisoformat(mission["starts_at"])
-            ends_at = datetime.fromisoformat(mission["ends_at"])
+            mission_start = datetime.fromisoformat(mission["starts_at"])
+            if mission_start.tzinfo is None:
+                mission_start = mission_start.replace(tzinfo=timezone.utc)
+            stage_start = mission_progress["stage_starts"].get(mission["stage"])
+            stage_end = mission_progress["stage_deadlines"].get(mission["stage"])
+            effective_start = max(mission_start.astimezone(timezone.utc), stage_start) if stage_start else mission_start.astimezone(timezone.utc)
+            if not stage_end:
+                raise ValueError("Jadwal Stage belum diatur.")
         except (TypeError, ValueError):
-            return _mission_action_response("Jadwal misi belum dikonfigurasi. Hubungi panitia.", "error", "dashboard_ba")
-        if now < starts_at or now > ends_at:
+            return _mission_action_response("Jadwal Stage belum dikonfigurasi. Hubungi panitia.", "error", "dashboard_ba")
+        if now < effective_start or now > stage_end:
             return _mission_action_response("Pengumpulan bukti untuk misi ini hanya tersedia pada jadwal Stage yang tertera.",
                                             "error", "dashboard_ba")
         if mission["link_required"] and not evidence_link:
@@ -747,10 +891,20 @@ def review_ba_mission(submission_id):
             response_message = "Bukti misi disetujui." if decision == "APPROVED" else "Bukti misi diminta untuk diperbaiki."
             response_category = "success" if decision == "APPROVED" else "info"
         ba_id = submission["ba_user_id"]
+        mission_progress = ba_mission_progress(db, ba_id)
+        discount_percent = min(100, 50 + mission_progress["progress"] // 2)
     finally:
         db.close()
     return _mission_action_response(response_message, response_category,
-                                   "dashboard_admin_ba_view", ba_id=ba_id)
+                                   "dashboard_admin_ba_view", ba_id=ba_id,
+                                   response_values={
+                                       "discount_percent": discount_percent,
+                                       "progress_fill": mission_progress["progress"],
+                                       "approved_missions": mission_progress["approved"],
+                                       "mission_total": mission_progress["total"],
+                                       "stages": mission_progress["stages"],
+                                       "stage1_locked": mission_progress["stage1_locked"],
+                                   })
 
 
 @app.get("/dashboard-misi/bukti/<int:submission_id>")

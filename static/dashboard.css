@@ -242,6 +242,75 @@ a {
 .progress-track .progress-9 { width: 90%; }
 .progress-track .progress-10 { width: 100%; }
 
+.ba-progress-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 20px 0 12px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.ba-progress-summary strong {
+    color: var(--cyan);
+    font: 700 16px Manrope, sans-serif;
+}
+
+.ba-discount-track {
+    height: 13px;
+    background: rgba(158, 222, 247, .15);
+}
+
+.ba-discount-track .progress-fill {
+    background: linear-gradient(90deg, var(--cyan), #4aa9e8);
+    box-shadow: 0 0 20px rgba(102, 211, 247, .3);
+}
+
+.stage-lock-alert {
+    margin: 14px 0;
+}
+
+.ba-stage-breakdown {
+    display: grid;
+    gap: 0;
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+}
+
+.ba-stage-breakdown li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid rgba(158, 222, 247, .1);
+}
+
+.ba-stage-breakdown li div {
+    display: grid;
+    gap: 4px;
+}
+
+.ba-stage-breakdown b {
+    color: var(--text);
+    font: 700 13px Manrope, sans-serif;
+}
+
+.ba-stage-breakdown small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+@media (max-width: 520px) {
+    .ba-stage-breakdown li {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+}
+
 .progress-foot {
     display: flex;
     justify-content: space-between;

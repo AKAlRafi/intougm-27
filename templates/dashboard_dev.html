@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow" />
   <title>Developer Console · InTO UGM 2027</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-pricefix1') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='dev-dashboard.css', v='20261129-swipe1') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dev-dashboard.css', v='20261129-stage-schedule1') }}" />
 </head>
 <body class="dashboard-page dev-page">
   <header class="dash-nav">
@@ -39,9 +39,9 @@
       <p class="dev-help">Grid ini menampilkan kolom database secara langsung. Ubah sel yang bisa diedit, lalu tekan Simpan pada barisnya. Kolom sensitif dan data pesanan dilindungi.</p>
       <div class="dev-table-tabs">
         {% for item in table_stats %}
-          {% if item.name in ['users','vouchers','ticket_pricing_settings','ticket_phase_prices','ticket_phase_referral_prices','ba_missions','ba_referral_codes'] %}
+          {% if item.name in ['users','vouchers','ticket_pricing_settings','ticket_phase_prices','ticket_phase_referral_prices','ba_missions','ba_referral_codes','ba_stage_settings'] %}
             <a class="dev-table-tab {{ 'is-active' if item.name == selected_table else '' }}" href="{{ url_for('developer_dashboard', table=item.name) }}">
-              <span>{{ {'users':'Akun pengguna','vouchers':'Voucher','ticket_pricing_settings':'Pengaturan harga','ticket_phase_prices':'Harga normal tiap fase','ticket_phase_referral_prices':'Harga referral tiap fase','ba_missions':'Misi BA','ba_referral_codes':'Kode referral BA'}[item.name] }}</span><b>{{ item.count }}</b>
+              <span>{{ {'users':'Akun pengguna','vouchers':'Voucher','ticket_pricing_settings':'Pengaturan harga','ticket_phase_prices':'Harga normal tiap fase','ticket_phase_referral_prices':'Harga referral tiap fase','ba_missions':'Misi BA','ba_referral_codes':'Kode referral BA','ba_stage_settings':'Jadwal Stage BA'}[item.name] }}</span><b>{{ item.count }}</b>
             </a>
           {% else %}
             <div class="dev-table-tab is-readonly"><span>{{ item.name }}</span><b>{{ item.count }}</b></div>
@@ -57,6 +57,9 @@
       </div>
       {% if selected_table == 'users' %}
         <p class="dev-help">Ubah role akun di editor baris. Reset kata sandi berlaku langsung dan tidak memerlukan verifikasi email ulang. Kata sandi disimpan sebagai hash Argon2id, tidak pernah ditampilkan.</p>
+      {% endif %}
+      {% if selected_table == 'ba_stage_settings' %}
+        <p class="dev-help">Atur waktu mulai dan tenggat tiap Stage di sini. Gunakan waktu WIB. Stage berikutnya terbuka hanya setelah semua misi Stage sebelumnya disetujui sebelum tenggatnya. Perubahan langsung disimpan ke SQLite.</p>
       {% endif %}
       {% if selected_table == 'ba_referral_codes' %}
         <form class="dev-code-form" method="post" action="{{ url_for('developer_create_ba_code') }}">
@@ -94,7 +97,7 @@
               {% if field %}
                 {% if field.kind == 'select' %}<select form="{{ form_id }}" name="{{ field.name }}" required>
                   {% for option in field.options %}<option value="{{ option }}" {{ 'selected' if field.value == option|string }}>{{ 'Aktif' if field.name == 'active' and option == '1' else 'Nonaktif' if field.name == 'active' else option }}</option>{% endfor %}
-                </select>{% else %}<input form="{{ form_id }}" name="{{ field.name }}" type="{{ field.kind }}" value="{{ field.value }}" {% if field.kind == 'number' %}step="1"{% endif %} {% if not field.optional %}required{% endif %} />{% endif %}
+                </select>{% else %}<input form="{{ form_id }}" name="{{ field.name }}" type="{{ field.kind }}" value="{{ field.value }}" {% if field.kind == 'number' %}step="1"{% elif field.kind == 'datetime-local' %}step="1"{% endif %} {% if not field.optional %}required{% endif %} />{% endif %}
               {% else %}<span class="dev-readonly-cell">{{ value if value is not none and value != '' else '—' }}</span>{% endif %}
             </td>{% endfor %}
             <td class="dev-grid-actions"><form id="{{ form_id }}" method="post" action="{{ url_for('developer_update_row', table=selected_table, row_id=row.rowid) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button class="review-button approve" type="submit">Simpan</button></form>

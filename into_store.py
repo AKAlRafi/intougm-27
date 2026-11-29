@@ -227,6 +227,9 @@ def init_store(app):
           starts_at TEXT, ends_at TEXT, resource_url TEXT NOT NULL DEFAULT '',
           link_required INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1
         );
+        CREATE TABLE IF NOT EXISTS ba_stage_settings (
+          stage TEXT PRIMARY KEY, start_at TEXT NOT NULL, end_at TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS ba_referral_codes (
           code TEXT PRIMARY KEY COLLATE NOCASE,
           ba_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -257,6 +260,13 @@ def init_store(app):
         CREATE INDEX IF NOT EXISTS idx_ba_referral_codes_user ON ba_referral_codes(ba_user_id, active);
         CREATE INDEX IF NOT EXISTS idx_pending_users_expiry ON pending_users(expires_at);
         """)
+        for stage_setting in (
+            ("Stage 1", "2026-12-15T00:00:00+07:00", "2026-12-30T23:59:59+07:00"),
+            ("Stage 2", "2027-01-01T00:00:00+07:00", "2027-01-09T23:59:59+07:00"),
+            ("Stage 3", "2027-01-10T00:00:00+07:00", "2027-01-21T23:59:59+07:00"),
+        ):
+            db.execute("INSERT OR IGNORE INTO ba_stage_settings(stage,start_at,end_at) VALUES(?,?,?)",
+                       stage_setting)
         db.execute("INSERT OR IGNORE INTO ticket_pricing_settings(id,mode,manual_phase) VALUES(1,'manual','Normal')")
         for phase in PACKAGE_PHASES:
             for package_name, package in PACKAGES.items():
@@ -1095,6 +1105,120 @@ def _voucher(db, code, subtotal, package_name, phase):
     return code, discount, "Kode voucher berhasil dipakai.", True
 
 
+def ba_mission_progress(db, ba_user_id, *, now=None):
+    """Calculate eligible mission progress and sequential stage deadline gates."""
+    stage_weights = {"Stage 1": 30, "Stage 2": 30, "Stage 3": 40}
+    rows = db.execute("""SELECT m.stage,s.status,s.reviewed_at
+        FROM ba_missions m LEFT JOIN ba_mission_submissions s
+          ON s.mission_key=m.mission_key AND s.ba_user_id=?
+        WHERE m.is_active=1""", (ba_user_id,)).fetchall()
+    settings = {row["stage"]: row for row in db.execute(
+        "SELECT stage,start_at,end_at FROM ba_stage_settings").fetchall()}
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    now = now.astimezone(timezone.utc)
+    stage_rows = {stage: [] for stage in stage_weights}
+    for row in rows:
+        if row["stage"] in stage_rows:
+            stage_rows[row["stage"]].append(row)
+
+    stage_deadlines = {}
+    stage_starts = {}
+    for stage in stage_weights:
+        try:
+            start = datetime.fromisoformat(settings[stage]["start_at"])
+            deadline = datetime.fromisoformat(settings[stage]["end_at"])
+            if start.tzinfo is None:
+                start = start.replace(tzinfo=timezone.utc)
+            if deadline.tzinfo is None:
+                deadline = deadline.replace(tzinfo=timezone.utc)
+            stage_starts[stage] = start.astimezone(timezone.utc)
+            stage_deadlines[stage] = deadline.astimezone(timezone.utc)
+        except (KeyError, TypeError, ValueError):
+            stage_starts[stage] = None
+            stage_deadlines[stage] = None
+
+    complete_by_deadline = {}
+    for stage, missions in stage_rows.items():
+        deadline = stage_deadlines[stage]
+        complete_by_deadline[stage] = bool(missions and deadline) and all(
+            row["status"] == "APPROVED" and row["reviewed_at"] and
+            _as_utc_datetime(row["reviewed_at"]) <= deadline
+            for row in missions
+        )
+
+    stage1_complete = complete_by_deadline["Stage 1"]
+    stage2_complete = stage1_complete and complete_by_deadline["Stage 2"]
+    stage1_locked = bool(stage_deadlines["Stage 1"] and now > stage_deadlines["Stage 1"] and not stage1_complete)
+    stage2_locked = (not stage1_complete or bool(
+        stage_deadlines["Stage 2"] and now > stage_deadlines["Stage 2"] and not complete_by_deadline["Stage 2"]))
+    stage2_deadline_missed = bool(
+        stage1_complete and stage_deadlines["Stage 2"] and
+        now > stage_deadlines["Stage 2"] and not complete_by_deadline["Stage 2"])
+    stage3_locked = not stage2_complete
+
+    approved_total = 0
+    mission_total = len(rows)
+    progress = 0
+    stage_counts = {}
+    for stage, missions in stage_rows.items():
+        total = len(missions)
+        if stage == "Stage 1":
+            eligible = sum(1 for row in missions if
+                row["status"] == "APPROVED" and row["reviewed_at"] and stage_deadlines[stage] and
+                _as_utc_datetime(row["reviewed_at"]) <= stage_deadlines[stage])
+        elif stage == "Stage 2" and stage1_complete:
+            eligible = sum(1 for row in missions if row["status"] == "APPROVED" and row["reviewed_at"] and
+                           stage_deadlines[stage] and _as_utc_datetime(row["reviewed_at"]) <= stage_deadlines[stage])
+        elif stage == "Stage 3" and stage2_complete:
+            eligible = sum(1 for row in missions if row["status"] == "APPROVED" and row["reviewed_at"] and
+                           stage_deadlines[stage] and _as_utc_datetime(row["reviewed_at"]) <= stage_deadlines[stage])
+        else:
+            eligible = 0
+        stage_counts[stage] = {"approved": eligible, "total": total}
+        approved_total += eligible
+        weight = stage_weights[stage]
+        if total and weight:
+            progress += weight * eligible // total
+    return {
+        "progress": min(100, progress),
+        "approved": approved_total,
+        "total": mission_total,
+        "stages": stage_counts,
+        "stage1_complete_by_deadline": stage1_complete,
+        "stage2_complete_by_deadline": stage2_complete,
+        "stage2_allowed": stage1_complete,
+        "stage3_allowed": stage2_complete,
+        "stage1_locked": stage1_locked,
+        "stage2_locked": stage2_locked,
+        "stage2_deadline_missed": stage2_deadline_missed,
+        "stage3_locked": stage3_locked,
+        "stage_deadlines": stage_deadlines,
+        "stage_starts": stage_starts,
+    }
+
+
+def _as_utc_datetime(value):
+    try:
+        parsed = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return datetime.max.replace(tzinfo=timezone.utc)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def ba_discount_progress(db, ba_user_id):
+    """Return (discount %, eligible approved missions, total missions)."""
+    mission_progress = ba_mission_progress(db, ba_user_id)
+    progress = mission_progress["progress"]
+    approved_total = mission_progress["approved"]
+    mission_total = mission_progress["total"]
+    percent = min(100, 50 + progress // 2)
+    return percent, approved_total, mission_total
+
+
 @store.post("/api/vouchers/validate")
 @login_required
 @csrf_required
@@ -1112,12 +1236,15 @@ def validate_voucher():
             return jsonify(message="Paket ini tidak tersedia pada fase harga yang sedang aktif."), 400
         owner = db.execute("SELECT role FROM users WHERE id=?", (session["user_id"],)).fetchone()
         if owner and owner["role"] == "ba":
-            discount = base_price // 2
+            discount_percent, approved_missions, mission_total = ba_discount_progress(db, session["user_id"])
+            discount = base_price * discount_percent // 100
             return jsonify(
                 code="", discount_amount=discount, total=base_price - discount,
                 base_price=base_price, phase=pricing["phase"], valid=True,
                 automatic_discount=True,
-                message="Diskon khusus akun Brand Ambassador sebesar 50% diterapkan otomatis; kode voucher tidak dapat digabungkan.",
+                discount_percent=discount_percent, approved_missions=approved_missions,
+                mission_total=mission_total,
+                message=f"Diskon akun BA saat ini {discount_percent}%.",
             )
         code, discount, message, valid = _voucher(
             db, str(data.get("code", "")), base_price, package_name, pricing["phase"]
@@ -1143,15 +1270,6 @@ def create_order():
     data = _json_object()
     qris_mode = current_app.config.get("QRIS_MODE", "dynamic").strip().lower()
     static_payload = current_app.config.get("QRIS_STATIC_PAYLOAD", "").strip()
-    if qris_mode not in {"dynamic", "static"}:
-        return jsonify(message="Konfigurasi QRIS_MODE harus dynamic atau static."), 503
-    if not static_payload:
-        return jsonify(message="Pembayaran QRIS belum dikonfigurasi oleh panitia."), 503
-    try:
-        static_payload = validate_static_payload(static_payload)
-    except QRISError as exc:
-        current_app.logger.error("QRIS_STATIC_PAYLOAD tidak valid: %s", exc)
-        return jsonify(message="Konfigurasi QRIS merchant belum valid. Hubungi panitia."), 503
     if not current_app.config.get("SMTP_HOST", "").strip() or not current_app.config.get("MAIL_FROM", "").strip():
         return jsonify(
             message=(
@@ -1194,33 +1312,39 @@ def create_order():
             return jsonify(message="Fase Sosialisasi hanya dapat dibeli dengan kode referral sekolah."), 400
         if automatic_ba_discount:
             code = ""
-            discount = base_price // 2
-            voucher_message = "Diskon khusus akun Brand Ambassador sebesar 50% diterapkan otomatis; kode voucher tidak dapat digabungkan."
+            discount_percent, _, _ = ba_discount_progress(db, session["user_id"])
+            discount = base_price * discount_percent // 100
+            voucher_message = f"Diskon akun BA saat ini {discount_percent}%."
         else:
             code, discount, voucher_message, _voucher_valid = _voucher(
                 db, raw_code, base_price, package_name, pricing["phase"]
             )
             if code and not _voucher_valid:
                 return jsonify(message=voucher_message or "Kode voucher tidak bisa digunakan."), 400
+            discount_percent = (discount * 100 // base_price) if base_price else 0
         amount = base_price - discount
-        if amount <= 0:
-            return jsonify(message="Total pembayaran harus lebih dari Rp0."), 400
-        try:
-            qris_payload = (
-                build_dynamic_payload(static_payload, amount)
-                if qris_mode == "dynamic"
-                else static_payload
-            )
-            qris_image = qr_data_uri(qris_payload)
-        except QRISError as exc:
-            current_app.logger.error("QRIS tidak dapat dibuat: %s", exc)
-            return jsonify(message="QRIS belum dapat dibuat. Hubungi panitia."), 503
+        is_free = amount == 0
+        qris_image = ""
+        if not is_free:
+            if qris_mode not in {"dynamic", "static"}:
+                return jsonify(message="Konfigurasi QRIS_MODE harus dynamic atau static."), 503
+            if not static_payload:
+                return jsonify(message="Pembayaran QRIS belum dikonfigurasi oleh panitia."), 503
+            try:
+                static_payload = validate_static_payload(static_payload)
+                qris_payload = (build_dynamic_payload(static_payload, amount)
+                                if qris_mode == "dynamic" else static_payload)
+                qris_image = qr_data_uri(qris_payload)
+            except QRISError as exc:
+                current_app.logger.error("QRIS tidak dapat dibuat: %s", exc)
+                return jsonify(message="QRIS belum dapat dibuat. Hubungi panitia."), 503
         order_id = "INTO-" + secrets.token_hex(8).upper()
         created = datetime.now(timezone.utc).isoformat()
-        expires = (datetime.fromisoformat(created) + timedelta(minutes=10)).isoformat()
+        expires = None if is_free else (datetime.fromisoformat(created) + timedelta(minutes=10)).isoformat()
+        status = "PAID" if is_free else "PENDING"
         db.execute(
-            "INSERT INTO orders(id,user_id,package,amount,discount_amount,voucher_code,status,created_at,qris_amount,qris_expires_at) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO orders(id,user_id,package,amount,discount_amount,voucher_code,status,created_at,paid_at,qris_amount,qris_expires_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (
                 order_id,
                 session["user_id"],
@@ -1228,9 +1352,10 @@ def create_order():
                 amount,
                 discount,
                 code or None,
-                "PENDING",
+                status,
                 created,
-                amount,
+                created if is_free else None,
+                None if is_free else amount,
                 expires,
             ),
         )
@@ -1242,10 +1367,24 @@ def create_order():
                 for p in clean
             ],
         )
+    if is_free:
+        email_sent = _create_tickets_and_email(order_id)
+        sheets_synced = _sync_paid_order_to_sheets(order_id)
+        with _db() as db:
+            tickets = db.execute("SELECT full_name,ticket_code FROM order_participants WHERE order_id=?",
+                                 (order_id,)).fetchall()
+        return jsonify(
+            order_id=order_id, amount=0, discount_amount=discount,
+            discount_percent=discount_percent, status="PAID", free=True,
+            email_sent=bool(email_sent), sheets_synced=bool(sheets_synced),
+            tickets=[dict(ticket) for ticket in tickets],
+            voucher_message=voucher_message,
+        ), 201
     return jsonify(
         order_id=order_id,
         amount=amount,
         discount_amount=discount,
+        discount_percent=discount_percent,
         voucher_message=voucher_message,
         qris_mode=qris_mode,
         qris_image=qris_image,
