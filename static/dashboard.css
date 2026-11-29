@@ -144,7 +144,7 @@ a {
 
 .metric-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 16px;
     margin: 19px 0
 }
@@ -714,6 +714,39 @@ td:last-child {
     margin: 10px 0;
     color: var(--text);
     font: 600 14px Manrope, sans-serif
+}
+
+.mission-window {
+    margin: -3px 0 10px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.mission-guideline {
+    margin: 10px 0;
+    padding: 11px 12px;
+    border: 1px solid rgba(158, 222, 247, .12);
+    border-radius: 10px;
+    background: rgba(4, 19, 31, .24);
+    color: #c8dce7;
+    font-size: 12px;
+    line-height: 1.65;
+}
+
+.mission-guideline summary {
+    color: var(--cyan);
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.mission-guideline p {
+    margin: 10px 0;
+    white-space: pre-line;
+}
+
+.mission-guideline a,
+.evidence-link {
+    color: var(--cyan);
 }
 
 .mission-top {

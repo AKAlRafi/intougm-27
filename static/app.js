@@ -90,7 +90,7 @@
         : "Selamat datang,<br /><em>Sobat InTO.</em>";
   };
   const setAccount = (name, role = "") => {
-    account = name ? { name, role } : null;
+    account = name ? { name, role: String(role || "").toLowerCase() } : null;
     navAuth.hidden = !!account;
     navRegister.hidden = !!account;
     navProfile.hidden = !account;
@@ -420,6 +420,11 @@
     document.querySelector("#voucher-message").textContent = "";
     document.querySelector("#checkout-message").textContent = "";
     voucherDiscount = 0;
+    const voucherRow = document.querySelector(".voucher-row");
+    const voucherStatus = document.querySelector("#voucher-message");
+    const isBa = account?.role === "ba";
+    voucherRow.hidden = isBa;
+    message(voucherStatus, isBa ? "Diskon akun Brand Ambassador sebesar 50% diterapkan otomatis. Kode voucher tidak dapat digabungkan." : "", isBa ? "success" : "");
   }
   async function openCheckout(packageName) {
     selectedPackage = packageName;
@@ -429,15 +434,16 @@
       const currentPrice = await api("/api/vouchers/validate", { package: packageName, code: "" });
       if (Number.isFinite(currentPrice.base_price)) prices[packageName] = currentPrice.base_price;
       document.querySelector("#checkout-total").textContent = money(currentPrice.total);
+      if (currentPrice.automatic_discount) message(document.querySelector("#voucher-message"), currentPrice.message, "success");
     } catch (_error) {
       // The order endpoint will still apply the authoritative current price.
     }
-    if (referralFromUrl) document.querySelector("#voucher-code").value = referralFromUrl;
+    if (referralFromUrl && account?.role !== "ba") document.querySelector("#voucher-code").value = referralFromUrl;
     await hydrateBuyerEmail();
     const buyerEmailField = document.querySelector('[name="email-1"]');
     if (buyerEmailField) buyerEmailField.value = buyerEmail;
     checkoutModal.showModal();
-    if (referralFromUrl) document.querySelector("#apply-voucher").click();
+    if (referralFromUrl && account?.role !== "ba") document.querySelector("#apply-voucher").click();
   }
   document.querySelectorAll(".purchase-trigger").forEach((button) =>
     button.addEventListener("click", async (event) => {
@@ -562,7 +568,7 @@
       await hydrateBuyerEmail();
       const payload = {
         package: selectedPackage,
-        voucher_code: document.querySelector("#voucher-code").value.trim(),
+        voucher_code: account?.role === "ba" ? "" : document.querySelector("#voucher-code").value.trim(),
         participants: participantsFromForm(),
       };
       currentCheckoutPayload = payload;

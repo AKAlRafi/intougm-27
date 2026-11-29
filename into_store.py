@@ -223,7 +223,9 @@ def init_store(app):
         );
         CREATE TABLE IF NOT EXISTS ba_missions (
           mission_key TEXT PRIMARY KEY, stage TEXT NOT NULL, title TEXT NOT NULL,
-          sort_order INTEGER NOT NULL
+          sort_order INTEGER NOT NULL, description TEXT NOT NULL DEFAULT '',
+          starts_at TEXT, ends_at TEXT, resource_url TEXT NOT NULL DEFAULT '',
+          link_required INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1
         );
         CREATE TABLE IF NOT EXISTS ba_referral_codes (
           code TEXT PRIMARY KEY COLLATE NOCASE,
@@ -303,16 +305,62 @@ def init_store(app):
             db.execute("INSERT INTO app_migrations(name,applied_at) VALUES('ba_self_created_codes_v1',?)",
                        (migration_time,))
         missions = [
-            ("stage-1-feed", "Tahap 1", "Unggah feed perkenalan InTO UGM", 1),
-            ("stage-1-story", "Tahap 1", "Bagikan poster di Instagram Story", 2),
-            ("stage-2-wa", "Tahap 2", "Sebarkan informasi ke 5 grup WhatsApp sekolah", 3),
-            ("stage-2-friends", "Tahap 2", "Ajak 3 teman mendaftar", 4),
-            ("stage-3-report", "Tahap 3", "Kirim bukti publikasi ke panitia", 5),
+            ("stage-1-quest-1", "Stage 1", "Ajak teman mendaftar dengan kode BA",
+             "Ajak sebanyak mungkin teman mendaftar paket InTO menggunakan kode khusus Brand Ambassador. Setiap teman yang membayar menambah progres Menuju Tiket Gratis. Penilaian berdasarkan jumlah teman yang diajak, bukan target minimum. Simpan bukti pembelian teman untuk dikumpulkan.", 1,
+             "2026-12-15T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "", 0),
+            ("stage-1-quest-2", "Stage 1", "Sebarkan poster dan konten Early Bird",
+             "Sebarkan poster Early Bird, konten/Reels, dan broadcast. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm. Gunakan akun utama yang terbuka dan memiliki foto profil. Sertakan #InTOUGM2027 #EkspedisiKiranaBoreal #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Kirim screenshot bukti dari setiap platform minimal 12 jam setelah dibagikan dan sertakan waktu unggah. Materi tersedia di tautan Drive Stage 1.", 2,
+             "2026-12-16T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 0),
+            ("stage-1-quest-3", "Stage 1", "Buat video promosi Early Bird",
+             "Buat video maksimal 90 detik. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm, mention akun Instagram dan/atau TikTok tersebut, gunakan akun utama yang terbuka, dan hindari konten SARA, provokatif, pornografi, politik, atau menyesatkan. Minta persetujuan penanggung jawab Stage 1 sebelum publikasi. Cantumkan hashtag #InTOUGM2027 #EkspedisiKiranaBoreal #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Sertakan tautan video dan screenshot dari semua platform; screenshot minimal 12 jam setelah unggah dan menunjukkan waktunya. Materi tersedia di Drive Stage 1.", 3,
+             "2026-12-18T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 1),
+            ("stage-2-quest-1", "Stage 2", "Ajak teman mendaftar dengan kode BA",
+             "Ajak sebanyak mungkin teman mendaftar paket InTO menggunakan kode khusus Brand Ambassador. Setiap teman yang membayar menambah progres Menuju Tiket Gratis. Penilaian berdasarkan jumlah teman yang diajak, bukan target minimum. Simpan bukti pembelian teman untuk dikumpulkan.", 4,
+             "2027-01-01T00:00:00+07:00", "2027-01-09T23:59:59+07:00", "", 0),
+            ("stage-2-quest-2", "Stage 2", "Repost dan sebarkan materi Early Bird",
+             "Repost Story, Reels, dan Feeds InTO dari @ikagamass_ugm serta sebarkan poster Early Bird. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm; gunakan akun utama yang terbuka. Tambahkan hashtag #InTOUGM2027 #EkspedisiKiranaBoreal #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Sebarkan konten di Instagram, TikTok, Twitter, atau platform lain. Kirim screenshot semua unggahan minimal 10 jam setelah publikasi dengan bukti waktunya. Materi tersedia di Drive Stage 2.", 5,
+             "2027-01-01T00:00:00+07:00", "2027-01-09T23:59:59+07:00", "https://bit.ly/Stage2BrandAmbassadorInTOUGM2027", 0),
+            ("stage-2-quest-3", "Stage 2", "Promosikan fase Presale",
+             "Sebarkan poster Presale, konten/Reels, dan broadcast. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm; gunakan akun utama yang terbuka. Tambahkan hashtag #InTOUGM2027 #JelajahRimbaAsaMenggapaiPelitaCita #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Broadcast ke minimal 3 grup LINE/WhatsApp yang masing-masing beranggotakan minimal 5 siswa SMA kelas 11/12; tambahan grup hingga maksimal 10 dapat menambah poin. Kirim screenshot semua bukti minimal 10 jam setelah dibagikan dengan waktu unggah. Materi tersedia di Drive Stage 2.", 6,
+             "2027-01-01T00:00:00+07:00", "2027-01-09T23:59:59+07:00", "https://bit.ly/Stage2BrandAmbassadorInTOUGM2027", 0),
+            ("stage-3-quest-1", "Stage 3", "Ajak teman mendaftar dengan kode BA",
+             "Ajak sebanyak mungkin teman mendaftar paket InTO menggunakan kode khusus Brand Ambassador. Setiap teman yang membayar menambah progres Menuju Tiket Gratis. Penilaian berdasarkan jumlah teman yang diajak, bukan target minimum. Simpan bukti pembelian teman untuk dikumpulkan.", 7,
+             "2027-01-10T00:00:00+07:00", "2027-01-21T23:59:59+07:00", "", 0),
+            ("stage-3-quest-2", "Stage 3", "Sebarkan materi fase Normal",
+             "Sebarkan poster, konten, dan broadcast fase Normal. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm; gunakan akun utama yang terbuka. Cantumkan hashtag #InTOUGM2027 #EkspedisiKiranaBoreal #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Broadcast ke minimal 3 grup LINE/WhatsApp berisi minimal 5 siswa SMA kelas 11/12; hingga 10 grup dapat menambah poin. Kirim screenshot semua bukti minimal 10 jam setelah unggah dengan bukti waktu.", 8,
+             "2027-01-10T00:00:00+07:00", "2027-01-21T23:59:59+07:00", "https://bit.ly/Stage3BrandAmbassadorInTOUGM2027", 0),
+            ("stage-3-quest-3", "Stage 3", "Buat video promosi fase Normal dan sebarkan ke grup",
+             "Buat video promosi tiket fase Normal maksimal 90 detik; mention @ikagamass_ugm dan/atau @intougm, ikuti kedua akun, gunakan akun utama publik, serta hindari konten SARA, provokatif, pornografi, politik, atau menyesatkan. Kolaborasi maksimal 3 orang dengan fokus konten berbeda dan waktu unggah tidak bersamaan. Minta persetujuan penanggung jawab Stage 3 sebelum publikasi. Cantumkan hashtag #InTOUGM2027 #MelitasRimbaAsaMenggapaiPelitaCita #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Kirim tautan video, screenshot publikasi minimal 12 jam setelah unggah, dan bukti mengirim video ke teman beda kelas/sekolah untuk dibagikan ke grup angkatan/kelas (minimal 3 orang). Sertakan waktu bukti.", 9,
+             "2027-01-10T00:00:00+07:00", "2027-01-21T23:59:59+07:00", "https://bit.ly/Stage3BrandAmbassadorInTOUGM2027", 1),
+            ("stage-3-quest-4", "Stage 3", "Buat video promosi fase Flash Sale",
+             "Buat video promosi fase Flash Sale maksimal 120 detik. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm, mention salah satu/keduanya, gunakan akun utama publik, dan hindari konten SARA, provokatif, pornografi, politik, atau menyesatkan. Kolaborasi maksimal 3 orang, dengan fokus konten berbeda dan waktu unggah tidak bersamaan. Minta persetujuan penanggung jawab Stage 3 sebelum publikasi. Sertakan hashtag #InTOUGM2027 #EkspedisiKiranaBoreal #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang, tautan video, screenshot semua platform minimal 12 jam setelah publikasi, dan bukti waktu unggah. Materi tersedia di Drive Stage 3.", 10,
+             "2027-01-10T00:00:00+07:00", "2027-01-21T23:59:59+07:00", "https://bit.ly/Stage3BrandAmbassadorInTOUGM2027", 1),
         ]
-        db.executemany(
-            "INSERT OR IGNORE INTO ba_missions(mission_key,stage,title,sort_order) VALUES(?,?,?,?)",
-            missions,
-        )
+        mission_columns = {row[1] for row in db.execute("PRAGMA table_info(ba_missions)")}
+        for column, declaration in (("description", "TEXT NOT NULL DEFAULT ''"), ("starts_at", "TEXT"),
+                                    ("ends_at", "TEXT"), ("resource_url", "TEXT NOT NULL DEFAULT ''"),
+                                    ("link_required", "INTEGER NOT NULL DEFAULT 0"),
+                                    ("is_active", "INTEGER NOT NULL DEFAULT 1")):
+            if column not in mission_columns:
+                db.execute(f"ALTER TABLE ba_missions ADD COLUMN {column} {declaration}")
+        submission_columns = {row[1] for row in db.execute("PRAGMA table_info(ba_mission_submissions)")}
+        if "evidence_link" not in submission_columns:
+            db.execute("ALTER TABLE ba_mission_submissions ADD COLUMN evidence_link TEXT NOT NULL DEFAULT ''")
+        mission_migration = db.execute(
+            "SELECT 1 FROM app_migrations WHERE name='ba_stage_missions_v1'"
+        ).fetchone()
+        if not mission_migration:
+            db.execute("UPDATE ba_missions SET is_active=0")
+            for mission in missions:
+                db.execute("""INSERT INTO ba_missions
+                    (mission_key,stage,title,description,sort_order,starts_at,ends_at,resource_url,link_required,is_active)
+                    VALUES(?,?,?,?,?,?,?,?,?,1)
+                    ON CONFLICT(mission_key) DO UPDATE SET stage=excluded.stage,title=excluded.title,
+                    description=excluded.description,sort_order=excluded.sort_order,starts_at=excluded.starts_at,
+                    ends_at=excluded.ends_at,resource_url=excluded.resource_url,link_required=excluded.link_required,
+                    is_active=1""", mission)
+            db.execute("INSERT INTO app_migrations(name,applied_at) VALUES('ba_stage_missions_v1',?)",
+                       (datetime.now(timezone.utc).isoformat(),))
         order_columns = {row[1] for row in db.execute("PRAGMA table_info(orders)")}
         if "sheets_synced_at" not in order_columns:
             db.execute("ALTER TABLE orders ADD COLUMN sheets_synced_at TEXT")
@@ -1062,6 +1110,15 @@ def validate_voucher():
         base_price = pricing["prices"][package_name]
         if base_price <= 0:
             return jsonify(message="Paket ini tidak tersedia pada fase harga yang sedang aktif."), 400
+        owner = db.execute("SELECT role FROM users WHERE id=?", (session["user_id"],)).fetchone()
+        if owner and owner["role"] == "ba":
+            discount = base_price // 2
+            return jsonify(
+                code="", discount_amount=discount, total=base_price - discount,
+                base_price=base_price, phase=pricing["phase"], valid=True,
+                automatic_discount=True,
+                message="Diskon khusus akun Brand Ambassador sebesar 50% diterapkan otomatis; kode voucher tidak dapat digabungkan.",
+            )
         code, discount, message, valid = _voucher(
             db, str(data.get("code", "")), base_price, package_name, pricing["phase"]
         )
@@ -1126,19 +1183,25 @@ def create_order():
         base_price = pricing["prices"][package_name]
         if base_price <= 0:
             return jsonify(message="Paket ini tidak tersedia pada fase harga yang sedang aktif."), 400
-        owner = db.execute("SELECT email FROM users WHERE id=? AND is_verified=1", (session["user_id"],)).fetchone()
+        owner = db.execute("SELECT email,role FROM users WHERE id=? AND is_verified=1", (session["user_id"],)).fetchone()
         if not owner:
             return jsonify(message="Sesi masukmu sudah berakhir. Masuk lagi untuk melanjutkan."), 401
         # Only the account email may receive the receipt for the registering purchaser.
         clean[0]["email"] = owner["email"]
         raw_code = str(data.get("voucher_code", ""))
-        if pricing["phase"] == "Sosialisasi" and not raw_code.strip():
+        automatic_ba_discount = owner["role"] == "ba"
+        if pricing["phase"] == "Sosialisasi" and not raw_code.strip() and not automatic_ba_discount:
             return jsonify(message="Fase Sosialisasi hanya dapat dibeli dengan kode referral sekolah."), 400
-        code, discount, voucher_message, _voucher_valid = _voucher(
-            db, raw_code, base_price, package_name, pricing["phase"]
-        )
-        if code and not _voucher_valid:
-            return jsonify(message=voucher_message or "Kode voucher tidak bisa digunakan."), 400
+        if automatic_ba_discount:
+            code = ""
+            discount = base_price // 2
+            voucher_message = "Diskon khusus akun Brand Ambassador sebesar 50% diterapkan otomatis; kode voucher tidak dapat digabungkan."
+        else:
+            code, discount, voucher_message, _voucher_valid = _voucher(
+                db, raw_code, base_price, package_name, pricing["phase"]
+            )
+            if code and not _voucher_valid:
+                return jsonify(message=voucher_message or "Kode voucher tidak bisa digunakan."), 400
         amount = base_price - discount
         if amount <= 0:
             return jsonify(message="Total pembayaran harus lebih dari Rp0."), 400

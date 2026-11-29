@@ -503,12 +503,31 @@ def _render_ba_dashboard(ba_id, admin_view):
             "(SELECT code FROM ba_referral_codes WHERE ba_user_id=?) AND status='PAID' "
             "ORDER BY paid_at DESC LIMIT 8", (ba_id,)
         ).fetchall()
-        missions = db.execute("""SELECT m.mission_key,m.stage,m.title,m.sort_order,
+        missions = db.execute("""SELECT m.mission_key,m.stage,m.title,m.description,m.starts_at,m.ends_at,
+              m.resource_url,m.link_required,m.sort_order,
               s.id AS submission_id,s.file_name,s.mime_type,s.status,s.submitted_at,
-              s.reviewed_at,s.review_note
+              s.reviewed_at,s.review_note,s.evidence_link
             FROM ba_missions m LEFT JOIN ba_mission_submissions s
               ON s.mission_key=m.mission_key AND s.ba_user_id=?
-            ORDER BY m.sort_order""", (ba_id,)).fetchall()
+            WHERE m.is_active=1 ORDER BY m.sort_order""", (ba_id,)).fetchall()
+        now = datetime.now(timezone.utc)
+        months_id = ("Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                     "Juli", "Agustus", "September", "Oktober", "November", "Desember")
+        missions = [dict(mission) for mission in missions]
+        for mission in missions:
+            try:
+                start = datetime.fromisoformat(mission["starts_at"])
+                end = datetime.fromisoformat(mission["ends_at"])
+                mission["can_submit"] = (
+                    start <= now <= end
+                )
+                mission["period_label"] = (
+                    f"{start.day} {months_id[start.month - 1]} – {end.day} "
+                    f"{months_id[end.month - 1]} {end.year}, 23.59 WIB"
+                )
+            except (TypeError, ValueError):
+                mission["can_submit"] = False
+                mission["period_label"] = "Jadwal belum tersedia"
     finally:
         db.close()
     db = _dashboard_db()
@@ -526,6 +545,11 @@ def _render_ba_dashboard(ba_id, admin_view):
         referral_available=(pricing["phase"] != "Early Bird" and referral_price > 0),
         referral_link=referral_link,
         recent_orders=recent_orders, missions=missions, admin_view=admin_view,
+        stage_dates={
+            "Stage 1": "15–30 Desember 2026",
+            "Stage 2": "1–9 Januari 2027",
+            "Stage 3": "10–21 Januari 2027",
+        },
         ba_id=ba_id, csrf_token=session.setdefault("csrf_token", secrets.token_urlsafe(32)),
     )
 
@@ -636,11 +660,27 @@ def _mission_action_response(message, category, endpoint, *, response_values=Non
 @csrf_required
 def upload_ba_mission_evidence(mission_key):
     file = request.files.get("evidence")
+    evidence_link = request.form.get("evidence_link", "").strip()
     db = _dashboard_db()
     try:
-        mission = db.execute("SELECT 1 FROM ba_missions WHERE mission_key=?", (mission_key,)).fetchone()
+        mission = db.execute("SELECT starts_at,ends_at,link_required FROM ba_missions WHERE mission_key=? AND is_active=1",
+                             (mission_key,)).fetchone()
         if not mission:
             abort(404)
+        now = datetime.now(timezone.utc)
+        try:
+            starts_at = datetime.fromisoformat(mission["starts_at"])
+            ends_at = datetime.fromisoformat(mission["ends_at"])
+        except (TypeError, ValueError):
+            return _mission_action_response("Jadwal misi belum dikonfigurasi. Hubungi panitia.", "error", "dashboard_ba")
+        if now < starts_at or now > ends_at:
+            return _mission_action_response("Pengumpulan bukti untuk misi ini hanya tersedia pada jadwal Stage yang tertera.",
+                                            "error", "dashboard_ba")
+        if mission["link_required"] and not evidence_link:
+            return _mission_action_response("Tambahkan tautan video atau publikasi untuk misi ini.", "error", "dashboard_ba")
+        if evidence_link and (len(evidence_link) > 1000 or not re.match(r"^https?://", evidence_link, re.IGNORECASE)):
+            return _mission_action_response("Tautan bukti harus diawali http:// atau https:// dan maksimal 1000 karakter.",
+                                            "error", "dashboard_ba")
         existing = db.execute("SELECT status FROM ba_mission_submissions WHERE ba_user_id=? AND mission_key=?",
                               (session["user_id"], mission_key)).fetchone()
         if existing and existing["status"] == "APPROVED":
@@ -661,13 +701,14 @@ def upload_ba_mission_evidence(mission_key):
         if not signatures.get(mime_type, False):
             return _mission_action_response("Unggah bukti berupa gambar JPG, PNG, atau WEBP.", "error", "dashboard_ba")
         db.execute("""INSERT INTO ba_mission_submissions
-            (ba_user_id,mission_key,file_name,mime_type,evidence,status,submitted_at,reviewed_by,reviewed_at,review_note)
-            VALUES(?,?,?,?,?,'PENDING',?,NULL,NULL,NULL)
+            (ba_user_id,mission_key,file_name,mime_type,evidence,evidence_link,status,submitted_at,reviewed_by,reviewed_at,review_note)
+            VALUES(?,?,?,?,?,?,'PENDING',?,NULL,NULL,NULL)
             ON CONFLICT(ba_user_id,mission_key) DO UPDATE SET
               file_name=excluded.file_name,mime_type=excluded.mime_type,evidence=excluded.evidence,
+              evidence_link=excluded.evidence_link,
               status='PENDING',submitted_at=excluded.submitted_at,reviewed_by=NULL,reviewed_at=NULL,review_note=NULL""",
             (session["user_id"], mission_key, secure_filename(file.filename) or "bukti-misi", mime_type,
-             sqlite3.Binary(content), datetime.now(timezone.utc).isoformat()))
+             sqlite3.Binary(content), evidence_link, datetime.now(timezone.utc).isoformat()))
         db.commit()
         submission = db.execute(
             "SELECT id FROM ba_mission_submissions WHERE ba_user_id=? AND mission_key=?",

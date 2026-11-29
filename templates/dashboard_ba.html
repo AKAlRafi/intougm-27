@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dashboard Brand Ambassador</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-pricefix1') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261129-ba-stages1') }}" />
 </head>
 
 <body class="dashboard-page">
@@ -31,10 +31,11 @@
           yang memakai kodemu</small></article>
       <article class="metric-card"><span>FASE PENJUALAN AKTIF</span><strong>{{ phase }}</strong><small>Harga berlaku
           untuk pembelian saat ini</small></article>
-      <article class="metric-card"><span>HARGA SINGLE DENGAN KODE BA</span><strong>{% if referral_available %}Rp{{
+      <article class="metric-card"><span>HARGA SINGLE UNTUK PEMBELI VIA KODE BA</span><strong>{% if referral_available %}Rp{{
           '{:,.0f}'.format(referral_price).replace(',', '.') }}{% elif phase == 'Early Bird' %}Belum berlaku{% else
           %}Atur admin{% endif %}</strong><small>Harga normal {% if ticket_price > 0 %}Rp{{
           '{:,.0f}'.format(ticket_price).replace(',', '.') }}{% else %}belum diatur{% endif %}</small></article>
+      <article class="metric-card"><span>DISKON OTOMATIS AKUN BA</span><strong>50%</strong><small>Berlaku untuk pembelian akun BA; tidak digabung voucher</small></article>
     </section>
     <section class="dash-grid">
       <article class="panel progress-panel">
@@ -50,7 +51,7 @@
         <div class="progress-foot"><span>Fase aktif: <b>{{ phase }}</b></span><span>Harga Single pengguna kode BA:
             <b>{% if referral_available %}Rp{{ '{:,.0f}'.format(referral_price).replace(',', '.') }}{% elif phase ==
               'Early Bird' %}Belum berlaku{% else %}ditentukan admin{% endif %}</b></span></div>
-        <p class="fine-print">Kode BA dapat digunakan mulai fase Presale. Harga referral mengikuti tabel fiksasi dan
+        <p class="fine-print">Akun BA mendapat diskon pembelian otomatis 50% dari harga fase aktif. Diskon ini terpisah dari harga referral yang didapat pembeli memakai kode BA. Harga referral mengikuti tabel fiksasi dan
           dapat diatur panitia untuk fase Flashsale.</p>
       </article>
       <article class="panel referral-panel">
@@ -85,12 +86,11 @@
         <div class="panel-heading">
           <div>
             <p class="eyebrow">MISI DAN PEMERIKSAAN</p>
-            <h2>Daftar misi Brand Ambassador</h2>
+            <h2>Misi Brand Ambassador per Stage</h2>
           </div><span class="quest-count">{{ missions|selectattr('status','equalto','APPROVED')|list|length }}/{{
             missions|length }} disetujui</span>
         </div>
-        <p class="mission-help">Kirim tangkapan layar atau foto sebagai bukti setiap misi. Admin akan memeriksa dan
-          menentukan apakah misi disetujui.</p>
+        <p class="mission-help">Jadwal Stage: Stage 1, 15–30 Desember 2026 · Stage 2, 1–9 Januari 2027 · Stage 3, 10–21 Januari 2027. Setiap quest dapat memiliki tanggal mulai khusus di dalam Stage. Baca panduannya, lalu unggah screenshot bukti. Untuk misi video, sertakan juga tautan publikasinya. Admin akan memeriksa bukti sebelum misi disetujui.</p>
         <div class="quest-list">{% for mission in missions %}
           <article class="mission-item">
             <div class="mission-top"><span class="mission-stage">{{ mission.stage }}</span><span
@@ -98,9 +98,13 @@
                 %}Disetujui{% elif mission.status == 'PENDING' %}Menunggu pemeriksaan{% elif mission.status ==
                 'REJECTED' %}Perlu diperbaiki{% else %}Belum mengirim bukti{% endif %}</span></div>
             <h3>{{ mission.title }}</h3>
+            <p class="mission-window">Periode quest: {{ mission.period_label }} · Quest {{ mission.sort_order }}</p>
+            <details class="mission-guideline"><summary>Baca panduan quest</summary><p>{{ mission.description }}</p>
+              {% if mission.resource_url %}<a href="{{ mission.resource_url }}" target="_blank" rel="noopener noreferrer">Buka materi {{ mission.stage }} ↗</a>{% endif %}
+            </details>
             {% if mission.submission_id %}<a class="evidence-link"
               href="{{ url_for('serve_ba_mission_evidence', submission_id=mission.submission_id) }}" target="_blank"
-              rel="noreferrer">Lihat bukti yang dikirim ↗</a>{% if admin_view %}<a
+              rel="noreferrer">Lihat bukti yang dikirim ↗</a>{% if mission.evidence_link %}<a class="evidence-link" href="{{ mission.evidence_link }}" target="_blank" rel="noopener noreferrer">Buka tautan publikasi ↗</a>{% endif %}{% if admin_view %}<a
               href="{{ url_for('serve_ba_mission_evidence', submission_id=mission.submission_id) }}" target="_blank"
               rel="noreferrer"><img class="evidence-preview"
                 src="{{ url_for('serve_ba_mission_evidence', submission_id=mission.submission_id) }}"
@@ -121,14 +125,14 @@
             {% elif mission.status == 'APPROVED' %}<p class="fine-print">Admin sudah menyetujui misi ini.</p>
             {% elif mission.status == 'PENDING' %}<p class="fine-print">Bukti sudah terkirim dan sedang menunggu
               pemeriksaan admin.</p>
-            {% else %}<form class="evidence-form"
+            {% elif mission.can_submit %}<form class="evidence-form"
               action="{{ url_for('upload_ba_mission_evidence', mission_key=mission.mission_key) }}" method="post"
               enctype="multipart/form-data"><input type="hidden" name="csrf_token"
                 value="{{ csrf_token }}" /><label>Unggah tangkapan layar atau foto<input type="file" name="evidence"
                   accept="image/jpeg,image/png,image/webp" required /></label><small>Format JPG, PNG, atau WEBP.
                 Maksimal 5 MB.{% if mission.status == 'REJECTED' %} Silakan kirim bukti yang sudah diperbaiki.{% endif
-                %}</small><button class="review-button approve" type="submit">Kirim bukti untuk diperiksa</button>
-            </form>{% endif %}
+                %}</small>{% if mission.link_required %}<label>Tautan video/publikasi<input type="url" name="evidence_link" required maxlength="1000" placeholder="https://..." value="{{ mission.evidence_link or '' }}" /></label>{% else %}<label>Tautan bukti bila ada<input type="url" name="evidence_link" maxlength="1000" placeholder="https://..." value="{{ mission.evidence_link or '' }}" /></label>{% endif %}<button class="review-button approve" type="submit">Kirim bukti untuk diperiksa</button>
+            </form>{% else %}<p class="fine-print">Pengumpulan bukti dibuka pada periode {{ stage_dates[mission.stage] }}.</p>{% endif %}
           </article>{% endfor %}
         </div>
       </article>
