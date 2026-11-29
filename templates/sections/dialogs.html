@@ -84,7 +84,11 @@
     </label>
     <label>
       Asal sekolah
-      <input name="school" autocomplete="organization" required maxlength="140" />
+      <input name="school_search" list="school-options" autocomplete="organization" maxlength="140" placeholder="Ketik untuk mencari sekolah..." />
+    </label>
+    <label>
+      Sekolah tidak ada di daftar?
+      <input name="school_other" autocomplete="organization" maxlength="140" placeholder="Tulis nama sekolahmu di sini jika tidak ada di list" />
     </label>
     <label>
       No. WhatsApp / telepon
@@ -137,6 +141,8 @@
       <span>Daftar</span><span aria-hidden="true">↗</span>
     </button>
   </form>
+
+  <datalist id="school-options"></datalist>
 </dialog>
 
 <dialog

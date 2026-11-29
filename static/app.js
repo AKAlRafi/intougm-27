@@ -41,7 +41,39 @@
   let paidFollowupTimer = null;
   let paidFollowupAttempt = 0;
   let voucherDiscount = 0;
+  let schoolOptions = [];
   const referralFromUrl = new URLSearchParams(window.location.search).get("ref") || "";
+
+  async function loadSchoolOptions() {
+    try {
+      const response = await fetch("/api/schools", { credentials: "same-origin" });
+      if (!response.ok) return;
+      const data = await response.json();
+      schoolOptions = Array.isArray(data.schools) ? data.schools : [];
+      const list = document.querySelector("#school-options");
+      if (!list) return;
+      const fragment = document.createDocumentFragment();
+      schoolOptions.forEach((school) => {
+        const option = document.createElement("option");
+        option.value = school;
+        fragment.append(option);
+      });
+      list.replaceChildren(fragment);
+    } catch (_) {
+      // Manual school entry remains available when the option list cannot load.
+    }
+  }
+  void loadSchoolOptions();
+
+  function resolveSchool(searchValue, customValue) {
+    const custom = String(customValue || "").trim();
+    if (custom) return custom;
+    const search = String(searchValue || "").trim();
+    const exactMatch = schoolOptions.find((school) => school.toLocaleLowerCase("id") === search.toLocaleLowerCase("id"));
+    if (exactMatch) return exactMatch;
+    if (search) throw new Error("Sekolah tidak ditemukan di daftar. Tulis nama sekolahmu pada kolom di bawahnya.");
+    throw new Error("Pilih sekolah atau tulis nama sekolahmu pada kolom yang tersedia.");
+  }
 
   const csrf = async () => {
     const response = await fetch("/api/auth/csrf", { credentials: "same-origin" });
@@ -295,7 +327,9 @@
     message(status, "", "");
     window.setButtonLoading(submitButton, true, "Memproses pendaftaran...");
     try {
-      const result = await api("/api/register", formData(form));
+      const payload = formData(form);
+      payload.school = resolveSchool(form.elements.school_search.value, form.elements.school_other.value);
+      const result = await api("/api/register", payload);
       await window.uiFeedback.flashButton(submitButton, "Berhasil!", 300);
       message(status, result.message, "success");
       form.reset();
@@ -383,7 +417,10 @@
           </label>
           <label>
             Asal sekolah
-            <input name="school-${n}" required maxlength="140" />
+            <input name="school-search-${n}" list="school-options" maxlength="140" placeholder="Ketik untuk mencari sekolah..." />
+          </label>
+          <label>Sekolah tidak ada di daftar?
+            <input name="school-other-${n}" maxlength="140" placeholder="Tulis nama sekolahmu di sini jika tidak ada di list" />
           </label>
           <label>
               Alamat email peserta
@@ -549,7 +586,10 @@
       const n = index + 1;
       return {
         full_name: document.querySelector(`[name="name-${n}"]`).value.trim(),
-        school: document.querySelector(`[name="school-${n}"]`).value.trim(),
+        school: resolveSchool(
+          document.querySelector(`[name="school-search-${n}"]`).value,
+          document.querySelector(`[name="school-other-${n}"]`).value,
+        ),
         email: n === 1 ? buyerEmail : document.querySelector(`[name="email-${n}"]`).value.trim(),
         phone: document.querySelector(`[name="phone-${n}"]`).value.trim(),
       };

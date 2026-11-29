@@ -230,6 +230,20 @@ def init_store(app):
         CREATE TABLE IF NOT EXISTS ba_stage_settings (
           stage TEXT PRIMARY KEY, start_at TEXT NOT NULL, end_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS school_referrals (
+          id INTEGER PRIMARY KEY, school TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          referral_code TEXT UNIQUE COLLATE NOCASE,
+          active INTEGER NOT NULL DEFAULT 0 CHECK(active IN (0,1)),
+          created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS school_referral_prices (
+          id INTEGER PRIMARY KEY,
+          school TEXT NOT NULL COLLATE NOCASE REFERENCES school_referrals(school) ON UPDATE CASCADE ON DELETE CASCADE,
+          phase TEXT NOT NULL,
+          package TEXT NOT NULL,
+          price INTEGER NOT NULL CHECK(price >= 0),
+          UNIQUE(school,phase,package)
+        );
         CREATE TABLE IF NOT EXISTS ba_referral_codes (
           code TEXT PRIMARY KEY COLLATE NOCASE,
           ba_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -267,6 +281,62 @@ def init_store(app):
         ):
             db.execute("INSERT OR IGNORE INTO ba_stage_settings(stage,start_at,end_at) VALUES(?,?,?)",
                        stage_setting)
+        school_list_path = Path(__file__).resolve().parent / "data" / "sekolah_sumsel.txt"
+        if school_list_path.is_file():
+            school_created_at = datetime.now(timezone.utc).isoformat()
+            db.executemany(
+                "INSERT OR IGNORE INTO school_referrals(school,active,created_at) VALUES(?,0,?)",
+                [(name.strip(), school_created_at) for name in
+                 school_list_path.read_text(encoding="utf-8").splitlines() if name.strip()],
+            )
+        school_created_at = datetime.now(timezone.utc).isoformat()
+        for source_table in ("users", "pending_users", "order_participants"):
+            db.execute(
+                f"INSERT OR IGNORE INTO school_referrals(school,active,created_at) "
+                f"SELECT DISTINCT TRIM(school),0,? FROM {source_table} "
+                "WHERE school IS NOT NULL AND TRIM(school)<>''",
+                (school_created_at,),
+            )
+        canonical_school = "SMA Ignatius Global School Palembang"
+        matching_schools = db.execute(
+            "SELECT id,school,referral_code,active FROM school_referrals "
+            "WHERE school LIKE '%Ignatius Global School%' COLLATE NOCASE"
+        ).fetchall()
+        canonical_row = next(
+            (row for row in matching_schools if row["school"].casefold() == canonical_school.casefold()),
+            None,
+        )
+        if not canonical_row:
+            db.execute(
+                "INSERT OR IGNORE INTO school_referrals(school,active,created_at) VALUES(?,0,?)",
+                (canonical_school, school_created_at),
+            )
+            canonical_row = db.execute(
+                "SELECT id,school,referral_code,active FROM school_referrals WHERE school=? COLLATE NOCASE",
+                (canonical_school,),
+            ).fetchone()
+        for alias in matching_schools:
+            if alias["id"] == canonical_row["id"]:
+                continue
+            for source_table in ("users", "pending_users", "order_participants"):
+                db.execute(f"UPDATE {source_table} SET school=? WHERE school=? COLLATE NOCASE",
+                           (canonical_school, alias["school"]))
+            for custom_price in db.execute(
+                "SELECT phase,package,price FROM school_referral_prices WHERE school=? COLLATE NOCASE",
+                (alias["school"],),
+            ).fetchall():
+                db.execute("""INSERT OR IGNORE INTO school_referral_prices(school,phase,package,price)
+                    VALUES(?,?,?,?)""",
+                    (canonical_school, custom_price["phase"], custom_price["package"], custom_price["price"]))
+            db.execute("DELETE FROM school_referral_prices WHERE school=? COLLATE NOCASE", (alias["school"],))
+            if alias["referral_code"] and not canonical_row["referral_code"]:
+                db.execute("UPDATE school_referrals SET referral_code=?,active=? WHERE id=?",
+                           (alias["referral_code"], alias["active"], canonical_row["id"]))
+                canonical_row = db.execute(
+                    "SELECT id,school,referral_code,active FROM school_referrals WHERE id=?",
+                    (canonical_row["id"],),
+                ).fetchone()
+            db.execute("DELETE FROM school_referrals WHERE id=?", (alias["id"],))
         db.execute("INSERT OR IGNORE INTO ticket_pricing_settings(id,mode,manual_phase) VALUES(1,'manual','Normal')")
         for phase in PACKAGE_PHASES:
             for package_name, package in PACKAGES.items():
@@ -699,6 +769,8 @@ def _create_account(data):
                     now.isoformat(),
                 ),
             )
+            db.execute("INSERT OR IGNORE INTO school_referrals(school,active,created_at) VALUES(?,0,?)",
+                       (school, now.isoformat()))
     except sqlite3.IntegrityError:
         return "Email ini sudah terdaftar. Coba masuk atau gunakan email lain.", 400
     try:
@@ -1069,6 +1141,11 @@ def _voucher(db, code, subtotal, package_name, phase):
         if referral_price <= 0 or referral_price > subtotal:
             return code, 0, "Kode referral BA tidak tersedia untuk paket pada fase ini.", False
         return code, subtotal - referral_price, "Kode referral BA berhasil dipakai.", True
+    school_code = db.execute(
+        "SELECT id,active,school FROM school_referrals WHERE referral_code=? COLLATE NOCASE", (code,)
+    ).fetchone()
+    if school_code and not school_code["active"]:
+        return code, 0, "Kode referral sekolah ini sedang tidak aktif.", False
     row = db.execute(
         "SELECT discount_amount,expires_at,active,usage_limit,referral_type FROM vouchers WHERE code=?",
         (code,),
@@ -1094,10 +1171,16 @@ def _voucher(db, code, subtotal, package_name, phase):
         if used >= row["usage_limit"]:
             return code, 0, "Kuota kode voucher ini sudah terpakai semua.", False
     if row["referral_type"] == "school":
-        referral = db.execute("""SELECT price FROM ticket_phase_referral_prices
-            WHERE referral_type='school' AND phase=? AND package=?""", (phase, package_name)).fetchone()
-        referral_price = referral["price"] if referral else 0
-        if referral_price <= 0 or referral_price > subtotal:
+        custom_referral = db.execute("""SELECT price FROM school_referral_prices
+            WHERE school=? COLLATE NOCASE AND phase=? AND package=?""",
+            (school_code["school"] if school_code else "", phase, package_name)).fetchone()
+        if custom_referral:
+            referral_price = custom_referral["price"]
+        else:
+            referral = db.execute("""SELECT price FROM ticket_phase_referral_prices
+                WHERE referral_type='school' AND phase=? AND package=?""", (phase, package_name)).fetchone()
+            referral_price = referral["price"] if referral else 0
+        if referral_price < 0 or (not custom_referral and referral_price <= 0) or referral_price > subtotal:
             return code, 0, "Kode referral sekolah tidak tersedia untuk paket pada fase ini.", False
         return code, subtotal - referral_price, "Kode referral sekolah berhasil dipakai.", True
 
@@ -1366,6 +1449,10 @@ def create_order():
                 (order_id, p["full_name"], p["school"], p["email"], p["phone"])
                 for p in clean
             ],
+        )
+        db.executemany(
+            "INSERT OR IGNORE INTO school_referrals(school,active,created_at) VALUES(?,0,?)",
+            [(p["school"], created) for p in clean],
         )
     if is_free:
         email_sent = _create_tickets_and_email(order_id)

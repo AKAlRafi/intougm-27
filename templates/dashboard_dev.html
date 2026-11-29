@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow" />
   <title>Developer Console · InTO UGM 2027</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-pricefix1') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='dev-dashboard.css', v='20261129-stage-schedule1') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dev-dashboard.css', v='20261129-school-referrals1') }}" />
 </head>
 <body class="dashboard-page dev-page">
   <header class="dash-nav">
@@ -39,9 +39,9 @@
       <p class="dev-help">Grid ini menampilkan kolom database secara langsung. Ubah sel yang bisa diedit, lalu tekan Simpan pada barisnya. Kolom sensitif dan data pesanan dilindungi.</p>
       <div class="dev-table-tabs">
         {% for item in table_stats %}
-          {% if item.name in ['users','vouchers','ticket_pricing_settings','ticket_phase_prices','ticket_phase_referral_prices','ba_missions','ba_referral_codes','ba_stage_settings'] %}
+          {% if item.name in ['users','vouchers','ticket_pricing_settings','ticket_phase_prices','ticket_phase_referral_prices','ba_missions','ba_referral_codes','ba_stage_settings','school_referrals','school_referral_prices'] %}
             <a class="dev-table-tab {{ 'is-active' if item.name == selected_table else '' }}" href="{{ url_for('developer_dashboard', table=item.name) }}">
-              <span>{{ {'users':'Akun pengguna','vouchers':'Voucher','ticket_pricing_settings':'Pengaturan harga','ticket_phase_prices':'Harga normal tiap fase','ticket_phase_referral_prices':'Harga referral tiap fase','ba_missions':'Misi BA','ba_referral_codes':'Kode referral BA','ba_stage_settings':'Jadwal Stage BA'}[item.name] }}</span><b>{{ item.count }}</b>
+              <span>{{ {'users':'Akun pengguna','vouchers':'Voucher','ticket_pricing_settings':'Pengaturan harga','ticket_phase_prices':'Harga normal tiap fase','ticket_phase_referral_prices':'Harga referral tiap fase','ba_missions':'Misi BA','ba_referral_codes':'Kode referral BA','ba_stage_settings':'Jadwal Stage BA','school_referrals':'Sekolah dan kode referral','school_referral_prices':'Harga khusus kode sekolah'}[item.name] }}</span><b>{{ item.count }}</b>
             </a>
           {% else %}
             <div class="dev-table-tab is-readonly"><span>{{ item.name }}</span><b>{{ item.count }}</b></div>
@@ -53,13 +53,45 @@
     <section class="panel dev-panel dev-record-panel">
       <div class="panel-heading">
         <div><p class="eyebrow">{{ selected_table|upper }}</p><h2>{{ table_title }}</h2></div>
-        <span class="target-badge">Maks. 200 baris terbaru</span>
+        <span class="target-badge">{% if selected_table == 'school_referrals' %}{{ result_count }} sekolah{% elif selected_table == 'school_referral_prices' %}{{ result_count }} harga khusus{% else %}Maks. 200 baris terbaru{% endif %}</span>
       </div>
       {% if selected_table == 'users' %}
         <p class="dev-help">Ubah role akun di editor baris. Reset kata sandi berlaku langsung dan tidak memerlukan verifikasi email ulang. Kata sandi disimpan sebagai hash Argon2id, tidak pernah ditampilkan.</p>
       {% endif %}
       {% if selected_table == 'ba_stage_settings' %}
         <p class="dev-help">Atur waktu mulai dan tenggat tiap Stage di sini. Gunakan waktu WIB. Stage berikutnya terbuka hanya setelah semua misi Stage sebelumnya disetujui sebelum tenggatnya. Perubahan langsung disimpan ke SQLite.</p>
+      {% endif %}
+      {% if selected_table == 'school_referrals' %}
+        <p class="dev-help">Daftar sekolah diisi dari daftar Sumatera Selatan yang diberikan dan bertambah otomatis saat nama baru dimasukkan pengguna. Sekolah tetap tersedia pada formulir walau kode referralnya nonaktif; status aktif mengatur pemakaian kodenya.</p>
+        <form class="dev-code-form" method="post" action="{{ url_for('developer_add_school') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <strong>Tambahkan sekolah ke daftar</strong>
+          <label>Nama sekolah baru <input name="school" type="text" maxlength="140" required /></label>
+          <button class="review-button approve" type="submit">Tambah sekolah</button>
+        </form>
+        <label class="dev-school-filter">Cari sekolah di daftar
+          <input id="school-filter" type="search" placeholder="Ketik nama sekolah..." autocomplete="off" />
+        </label>
+      {% endif %}
+      {% if selected_table == 'school_referral_prices' %}
+        <p class="dev-help">Atur harga akhir per kode sekolah, fase penjualan, dan paket. Harga yang disimpan di sini menggantikan harga referral sekolah standar untuk kombinasi tersebut. Jika belum diatur, harga standar tetap digunakan. Nilai harga adalah total untuk satu paket.</p>
+        <form class="dev-code-form" method="post" action="{{ url_for('developer_add_school_referral_price') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <strong>Atur harga khusus referral sekolah</strong>
+          <label>Sekolah
+            <select name="school" required><option value="">Pilih sekolah</option>{% for school in school_options %}<option value="{{ school.school }}">{{ school.school }}</option>{% endfor %}</select>
+          </label>
+          <label>Fase penjualan
+            <select name="phase" required>{% for phase in ['Early Bird','Presale','Normal','Flashsale','Sosialisasi'] %}<option value="{{ phase }}">{{ phase }}</option>{% endfor %}</select>
+          </label>
+          <label>Paket
+            <select name="package" required>{% for package in ['Single','Child-Free/Duo','Keluarga Berencana/Trio','Keluarga Besar/Circle'] %}<option value="{{ package }}">{{ package }}</option>{% endfor %}</select>
+          </label>
+          <label>Harga akhir paket (Rp)
+            <input name="price" type="number" min="0" max="100000000" step="1" required placeholder="Contoh: 1000" />
+          </label>
+          <button class="review-button approve" type="submit">Simpan harga</button>
+        </form>
       {% endif %}
       {% if selected_table == 'ba_referral_codes' %}
         <form class="dev-code-form" method="post" action="{{ url_for('developer_create_ba_code') }}">
@@ -76,21 +108,13 @@
           <small>Kode aktif sebelumnya dinonaktifkan dan tetap disimpan untuk pencatatan pesanan lama.</small>
         </form>
       {% elif selected_table == 'vouchers' %}
-        <form class="dev-code-form" method="post" action="{{ url_for('developer_create_school_code') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-          <strong>Tambah kode referral sekolah</strong><br />
-          <label>Kode <input name="code" type="text" minlength="4" maxlength="20" pattern="[A-Za-z0-9]{4,20}" required /></label>
-          <small>Harga akhir mengikuti pengaturan harga referral sekolah di tabel tiap fase.</small>
-          <label>Berlaku sampai <input name="expires_at" type="datetime-local" required /></label>
-          <label>Kuota pemakaian (kosongkan untuk tanpa batas) <input name="usage_limit" type="number" min="1" max="1000000" /></label>
-          <button class="review-button approve" type="submit">Tambah kode sekolah</button>
-        </form>
+        <p class="dev-help">Kode referral sekolah per sekolah dikelola pada tabel “Sekolah dan kode referral”. Tabel ini tetap menyimpan voucher dan kode lama.</p>
       {% endif %}
       {% if rows %}
         <div class="dev-grid-wrap"><table class="dev-grid"><thead><tr>
           {% for name in columns %}<th>{{ name }}</th>{% endfor %}<th>Aksi</th>
         </tr></thead><tbody>
-          {% for row in rows %}<tr>
+          {% for row in rows %}<tr{% if selected_table == 'school_referrals' %} data-school-row{% endif %}>
             {% set form_id = 'row-form-' ~ loop.index %}
             {% for name, value in row.display_values %}<td>
               {% set field = row.cells[name] %}
@@ -132,6 +156,18 @@
       <button class="review-button" type="button" id="cancel-delete-account">Batal</button>
     </form>
   </dialog>
+  <script>
+    (() => {
+      const filter = document.querySelector('#school-filter');
+      if (!filter) return;
+      filter.addEventListener('input', () => {
+        const query = filter.value.trim().toLocaleLowerCase('id');
+        document.querySelectorAll('[data-school-row]').forEach((row) => {
+          row.hidden = !row.textContent.toLocaleLowerCase('id').includes(query);
+        });
+      });
+    })();
+  </script>
   <script>
     (() => {
       const dialog = document.querySelector('#delete-account-dialog');

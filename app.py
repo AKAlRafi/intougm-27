@@ -138,6 +138,14 @@ DEV_EDITABLE_COLUMNS = {
     "ba_stage_settings": {
         "start_at": ("datetime_local", 40), "end_at": ("datetime_local", 40),
     },
+    "school_referrals": {
+        "school": ("text", 140), "referral_code": ("code_optional", 20),
+        "active": ("select", ("0", "1")),
+    },
+    "school_referral_prices": {
+        "school": ("text", 140), "phase": ("select", PACKAGE_PHASES),
+        "package": ("select", tuple(PACKAGES)), "price": ("integer", (0, 100_000_000)),
+    },
     "ba_referral_codes": {
         "code": ("code", 20), "active": ("select", ("0", "1")),
     },
@@ -149,6 +157,8 @@ DEV_TABLE_TITLES = {
     "ticket_phase_referral_prices": "Harga referral tiap fase",
     "ba_missions": "Daftar misi BA", "ba_referral_codes": "Kode referral BA",
     "ba_stage_settings": "Jadwal Stage BA",
+    "school_referrals": "Sekolah dan kode referral",
+    "school_referral_prices": "Harga khusus kode sekolah",
 }
 
 
@@ -194,6 +204,20 @@ def home():
         user_role=session.get("role", ""),
         pricing=pricing,
     )
+
+
+@app.get("/api/schools")
+def list_school_options():
+    db = _dashboard_db()
+    try:
+        schools = [row["school"] for row in db.execute(
+            "SELECT school FROM school_referrals ORDER BY school COLLATE NOCASE"
+        ).fetchall()]
+    finally:
+        db.close()
+    response = jsonify(schools=schools)
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return response
 
 
 def _dashboard_db():
@@ -244,6 +268,13 @@ def _dev_database_value(table, column, raw_value):
         if not BA_CODE_RE.fullmatch(value) or len(value) > rule:
             raise ValueError("Kode harus terdiri dari 4–20 huruf atau angka, tanpa spasi atau simbol.")
         return value
+    if kind == "code_optional":
+        if not value:
+            return None
+        value = value.upper()
+        if not BA_CODE_RE.fullmatch(value) or len(value) > rule:
+            raise ValueError("Kode harus terdiri dari 4–20 huruf atau angka, tanpa spasi atau simbol.")
+        return value
     raise ValueError("Jenis data tidak didukung.")
 
 
@@ -270,12 +301,20 @@ def developer_dashboard():
         display_columns = [name for name in table_columns if name not in {
             "password_hash", "verify_token_hash", "verify_expires_at", "midtrans_token", "evidence",
         }]
-        rows = db.execute(
-            f'SELECT rowid AS "__dev_rowid__", * FROM "{selected_table}" ORDER BY rowid DESC LIMIT 200'
-        ).fetchall()
+        if selected_table in {"school_referrals", "school_referral_prices"}:
+            rows = db.execute(
+                f'SELECT rowid AS "__dev_rowid__", * FROM "{selected_table}" ORDER BY rowid DESC'
+            ).fetchall()
+        else:
+            rows = db.execute(
+                f'SELECT rowid AS "__dev_rowid__", * FROM "{selected_table}" ORDER BY rowid DESC LIMIT 200'
+            ).fetchall()
         ba_accounts = db.execute(
             "SELECT id,full_name,email FROM users WHERE role='ba' ORDER BY full_name COLLATE NOCASE"
         ).fetchall()
+        school_options = [dict(row) for row in db.execute(
+            "SELECT id,school FROM school_referrals ORDER BY school COLLATE NOCASE"
+        ).fetchall()]
         editable_rows = []
         for row in rows:
             controls = []
@@ -296,7 +335,7 @@ def developer_dashboard():
                     "kind": "number" if kind.startswith("integer") else "select" if kind == "select" else "email" if kind == "email" else "datetime-local" if kind == "datetime_local" else "text",
                     "value": "" if cell_value is None else str(cell_value),
                     "options": options,
-                    "optional": kind in {"text_optional", "integer_optional"},
+                    "optional": kind in {"text_optional", "integer_optional", "code_optional"},
                 })
             editable_rows.append({
                 "rowid": row["__dev_rowid__"],
@@ -314,6 +353,8 @@ def developer_dashboard():
         current_user_id=session.get("user_id"),
         db_path=app.config["INTO_DATABASE"],
         ba_accounts=[dict(row) for row in ba_accounts],
+        school_options=school_options,
+        result_count=len(rows),
     ))
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
@@ -397,6 +438,32 @@ def developer_update_row(table, row_id):
                     VALUES(?,?,?,0,?,?)""",
                     (old_code, existing["discount_amount"], existing["expires_at"],
                      existing["referral_type"], existing["usage_limit"]))
+        elif table == "school_referrals":
+            old_code = existing["referral_code"]
+            new_code = values["referral_code"]
+            if values["active"] and not new_code:
+                raise ValueError("Isi kode referral sebelum mengaktifkannya.")
+            if new_code:
+                collision = db.execute(
+                    "SELECT 1 FROM ba_referral_codes WHERE code=? COLLATE NOCASE", (new_code,)
+                ).fetchone()
+                if collision:
+                    raise ValueError("Kode ini sudah dipakai oleh Brand Ambassador.")
+                existing_voucher = db.execute(
+                    "SELECT referral_type FROM vouchers WHERE code=? COLLATE NOCASE", (new_code,)
+                ).fetchone()
+                if existing_voucher and existing_voucher["referral_type"] != "school":
+                    raise ValueError("Kode ini sudah dipakai sebagai voucher lain.")
+            db.execute(f'UPDATE "{table}" SET {assignments} WHERE rowid=?', (*values.values(), row_id))
+            if old_code and old_code.casefold() != (new_code or "").casefold():
+                db.execute("UPDATE vouchers SET active=0 WHERE code=? COLLATE NOCASE AND referral_type='school'",
+                           (old_code,))
+            if new_code:
+                db.execute("""INSERT INTO vouchers(code,discount_amount,expires_at,active,referral_type,usage_limit)
+                    VALUES(?,0,'2999-12-31T23:59:59+07:00',?,'school',NULL)
+                    ON CONFLICT(code) DO UPDATE SET active=excluded.active,
+                      expires_at=excluded.expires_at,referral_type='school',usage_limit=NULL""",
+                    (new_code, values["active"]))
         else:
             db.execute(f'UPDATE "{table}" SET {assignments} WHERE rowid=?', (*values.values(), row_id))
         db.commit()
@@ -512,6 +579,61 @@ def developer_create_school_code():
         db.close()
     flash(f"Kode sekolah {code} berhasil ditambahkan dan langsung aktif.", "success")
     return redirect(url_for("developer_dashboard", table="vouchers"))
+
+
+@app.post("/dev/schools/add")
+@dev_required
+@csrf_required
+def developer_add_school():
+    school = request.form.get("school", "").strip()
+    if not school or len(school) > 140:
+        flash("Nama sekolah wajib diisi dan maksimal 140 karakter.", "error")
+        return redirect(url_for("developer_dashboard", table="school_referrals"))
+    db = _dashboard_db()
+    try:
+        db.execute("INSERT INTO school_referrals(school,active,created_at) VALUES(?,0,?)",
+                   (school, datetime.now(timezone.utc).isoformat()))
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+        flash("Nama sekolah tersebut sudah ada di daftar.", "error")
+        return redirect(url_for("developer_dashboard", table="school_referrals"))
+    finally:
+        db.close()
+    flash("Sekolah ditambahkan ke daftar dan langsung tersedia di formulir pendaftaran.", "success")
+    return redirect(url_for("developer_dashboard", table="school_referrals"))
+
+
+@app.post("/dev/school-referral-prices/add")
+@dev_required
+@csrf_required
+def developer_add_school_referral_price():
+    try:
+        school = request.form.get("school", "").strip()
+        phase = request.form.get("phase", "").strip()
+        package_name = request.form.get("package", "").strip()
+        price = _dev_database_value("school_referral_prices", "price", request.form.get("price", ""))
+        if not school or len(school) > 140:
+            raise ValueError("Pilih sekolah yang terdaftar.")
+        if phase not in PACKAGE_PHASES or package_name not in PACKAGES:
+            raise ValueError("Pilih fase dan paket yang valid.")
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("developer_dashboard", table="school_referral_prices"))
+    db = _dashboard_db()
+    try:
+        db.execute("""INSERT INTO school_referral_prices(school,phase,package,price)
+            VALUES(?,?,?,?) ON CONFLICT(school,phase,package) DO UPDATE SET price=excluded.price""",
+            (school, phase, package_name, price))
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+        flash("Sekolah belum ada di daftar. Pilih sekolah yang terdaftar.", "error")
+        return redirect(url_for("developer_dashboard", table="school_referral_prices"))
+    finally:
+        db.close()
+    flash(f"Harga khusus {package_name} untuk {school} pada fase {phase} berhasil disimpan.", "success")
+    return redirect(url_for("developer_dashboard", table="school_referral_prices"))
 
 
 @app.get("/dashboardBA")

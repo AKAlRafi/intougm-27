@@ -115,6 +115,23 @@ CREATE TABLE IF NOT EXISTS ba_referral_codes (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS school_referrals (
+  id INTEGER PRIMARY KEY,
+  school TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  referral_code TEXT UNIQUE COLLATE NOCASE,
+  active INTEGER NOT NULL DEFAULT 0 CHECK(active IN (0,1)),
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS school_referral_prices (
+  id INTEGER PRIMARY KEY,
+  school TEXT NOT NULL COLLATE NOCASE REFERENCES school_referrals(school) ON UPDATE CASCADE ON DELETE CASCADE,
+  phase TEXT NOT NULL,
+  package TEXT NOT NULL,
+  price INTEGER NOT NULL CHECK(price >= 0),
+  UNIQUE(school,phase,package)
+);
+
 CREATE TABLE IF NOT EXISTS app_migrations (
   name TEXT PRIMARY KEY,
   applied_at TEXT NOT NULL

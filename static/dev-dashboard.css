@@ -41,6 +41,9 @@
 }
 .dev-code-form small { color: var(--muted); }
 .dev-code-form .review-button { justify-self: start; }
+.dev-school-filter { display: grid; gap: 7px; max-width: 440px; margin: 14px 0; color: var(--muted); font-size: 12px; }
+.dev-school-filter input { width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: rgba(4, 19, 31, .65); font: inherit; }
+.dev-grid tr[hidden] { display: none; }
 .dev-table-tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

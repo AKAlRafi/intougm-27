@@ -1,0 +1,486 @@
+SMA Adabiyah Palembang
+SMA Al-Azhar Cairo Empat Lawang
+SMA Al-Ikhlas Lubuklinggau
+SMA Ar-Risalah Lubuklinggau
+SMA Arinda Palembang
+SMA Assalam Sungai Lilin
+SMA Az-Zahrah Palembang
+SMA Bahtera Palembang
+SMA Bina Cipta Palembang
+SMA Bina Karsa Mesuji
+SMA Bina Warga 1 Palembang
+SMA Bina Warga 2 Palembang
+SMA Budi Utomo Lubuklinggau
+SMA Bukit Asam Tanjung Enim
+SMA Dharma Bakti Palembang
+SMA Dharma Bhakti Lempuing
+SMA Emirates Islamic School Lahat
+SMA Ethika Palembang
+SMA Fitra Abdi Palembang
+SMA Fransiskus Baturaja
+SMA Gadjah Mada 1 Palembang
+SMA Gadjah Mada 2 Palembang
+SMA Ignatius Global School Palembang
+SMA Islam Al-Azhar Cairo Pagar Alam
+SMA Islam Terpadu Al-Ittifaqiah Indralaya
+SMA Islam Terpadu Al-Kahfi Muaradua
+SMA Islam Terpadu At-Taqwa Belitang
+SMA Islam Terpadu Bina Insani Kayuagung
+SMA Islam Terpadu Daarul Mahabbah
+SMA Islam Terpadu Labbaik Lahat
+SMA Islam Terpadu Raudhatul Ulum Sakatiga
+SMA IT Al Furqon Palembang
+SMA IT Bina Ilmi Palembang
+SMA IT Ishlahul Ummah Prabumulih
+SMA Kader Pembangunan Baturaja
+SMA Kartika II-2 Palembang
+SMA Karya Ibu Palembang
+SMA Kristen IPEKA Palembang
+SMA Kusuma Bangsa Palembang
+SMA LTI IGM Palembang
+SMA Mandiri Palembang
+SMA Methodist 1 Palembang
+SMA Methodist 2 Palembang
+SMA Muhammadiyah 1 Baturaja
+SMA Muhammadiyah 1 Lubuklinggau
+SMA Muhammadiyah 1 Muara Enim
+SMA Muhammadiyah 1 Palembang
+SMA Muhammadiyah 1 Pangkalan Balai
+SMA Muhammadiyah 2 Palembang
+SMA Muhammadiyah 3 Palembang
+SMA Muhammadiyah 4 Palembang
+SMA Muhammadiyah 5 Palembang
+SMA Muhammadiyah 6 Palembang
+SMA Muhammadiyah Belitang
+SMA Muhammadiyah Jarai
+SMA Muhammadiyah Kayuagung
+SMA Muhammadiyah Lahat
+SMA Muhammadiyah Muaradua
+SMA Muhammadiyah Pagar Alam
+SMA Muhammadiyah Pendopo
+SMA Muhammadiyah Prabumulih
+SMA Muhammadiyah Rupit
+SMA Muhammadiyah Sekayu
+SMA Muhammadiyah Tanjung Raja
+SMA Muhammadiyah Tebing Tinggi
+SMA Muhammadiyah Tugumulyo
+SMA Negeri 1 Abab
+SMA Negeri 1 Air Kumbang
+SMA Negeri 1 Air Saleh
+SMA Negeri 1 Air Sugihan
+SMA Negeri 1 Babat Supat
+SMA Negeri 1 Babat Toman
+SMA Negeri 1 Banding Agung
+SMA Negeri 1 Banyuasin I
+SMA Negeri 1 Banyuasin II
+SMA Negeri 1 Banyuasin III
+SMA Negeri 1 Batanghari Leko
+SMA Negeri 1 Bayung Lencir
+SMA Negeri 1 Belida Darat
+SMA Negeri 1 Belimbing
+SMA Negeri 1 Belitang
+SMA Negeri 1 Belitang II
+SMA Negeri 1 Belitang III
+SMA Negeri 1 Belitang Jaya
+SMA Negeri 1 Belitang Madang Raya
+SMA Negeri 1 Belitang Mulya
+SMA Negeri 1 Benakat
+SMA Negeri 1 Betung
+SMA Negeri 1 Buana Pemaca
+SMA Negeri 1 Buay Madang
+SMA Negeri 1 Buay Madang Timur
+SMA Negeri 1 Buay Pemaca
+SMA Negeri 1 Buay Pematang Ribu Ranau Tengah
+SMA Negeri 1 Buay Pemuka Peliung
+SMA Negeri 1 Buay Rawan
+SMA Negeri 1 Buay Runjung
+SMA Negeri 1 Buay Sandang Aji
+SMA Negeri 1 Bunga Mayang
+SMA Negeri 1 Cempaka
+SMA Negeri 1 Cengal
+SMA Negeri 1 Empat Petulai Dangku
+SMA Negeri 1 Gelumbang
+SMA Negeri 1 Gumay Talang
+SMA Negeri 1 Gumay Ulu
+SMA Negeri 1 Gunung Megang
+SMA Negeri 1 Indralaya
+SMA Negeri 1 Indralaya Selatan
+SMA Negeri 1 Indralaya Utara
+SMA Negeri 1 Jarai
+SMA Negeri 1 Jayapura
+SMA Negeri 1 Jejawi
+SMA Negeri 1 Jirak Jaya
+SMA Negeri 1 Kandis
+SMA Negeri 1 Kayuagung
+SMA Negeri 1 Kelekar
+SMA Negeri 1 Keluang
+SMA Negeri 1 Kikim Barat
+SMA Negeri 1 Kikim Selatan
+SMA Negeri 1 Kikim Tengah
+SMA Negeri 1 Kikim Timur
+SMA Negeri 1 Kisam Ilir
+SMA Negeri 1 Kisam Tinggi
+SMA Negeri 1 Kota Agung
+SMA Negeri 1 Lahat
+SMA Negeri 1 Lais
+SMA Negeri 1 Lalan
+SMA Negeri 1 Lawang Kidul
+SMA Negeri 1 Lawang Wetan
+SMA Negeri 1 Lembak
+SMA Negeri 1 Lempuing
+SMA Negeri 1 Lempuing Jaya
+SMA Negeri 1 Lintang Kanan
+SMA Negeri 1 Lubai
+SMA Negeri 1 Lubai Ulu
+SMA Negeri 1 Lubuk Keliat
+SMA Negeri 1 Lubuklinggau
+SMA Negeri 1 Madang Suku I
+SMA Negeri 1 Madang Suku II
+SMA Negeri 1 Madang Suku III
+SMA Negeri 1 Makarti Jaya
+SMA Negeri 1 Martapura
+SMA Negeri 1 Mekakau Ilir
+SMA Negeri 1 Merapi Barat
+SMA Negeri 1 Merapi Selatan
+SMA Negeri 1 Merapi Timur
+SMA Negeri 1 Mesuji
+SMA Negeri 1 Mesuji Makmur
+SMA Negeri 1 Mesuji Raya
+SMA Negeri 1 Muara Belida
+SMA Negeri 1 Muara Kuang
+SMA Negeri 1 Muara Padang
+SMA Negeri 1 Muara Payang
+SMA Negeri 1 Muara Pinang
+SMA Negeri 1 Muara Sugihan
+SMA Negeri 1 Muara Telang
+SMA Negeri 1 Muaradua
+SMA Negeri 1 Muaradua Kisam
+SMA Negeri 1 Mulak Ulu
+SMA Negeri 1 OKU (Baturaja)
+SMA Negeri 1 Pagar Alam
+SMA Negeri 1 Pagar Gunung
+SMA Negeri 1 Pajar Bulan
+SMA Negeri 1 Palembang
+SMA Negeri 1 Pampangan
+SMA Negeri 1 Pangkalan Lampam
+SMA Negeri 1 Pasemah Air Keruh
+SMA Negeri 1 Payaraman
+SMA Negeri 1 Pedamaran
+SMA Negeri 1 Pedamaran Timur
+SMA Negeri 1 Pemulutan
+SMA Negeri 1 Pemulutan Barat
+SMA Negeri 1 Pemulutan Selatan
+SMA Negeri 1 Pendopo
+SMA Negeri 1 Pendopo Barat
+SMA Negeri 1 Penukal
+SMA Negeri 1 Penukal Utara
+SMA Negeri 1 Plakat Tinggi
+SMA Negeri 1 Prabumulih
+SMA Negeri 1 Pseksu
+SMA Negeri 1 Pulau Beringin
+SMA Negeri 1 Pulau Pinang
+SMA Negeri 1 Pulau Rimau
+SMA Negeri 1 Rambang
+SMA Negeri 1 Rambang Kuang
+SMA Negeri 1 Rambang Niru
+SMA Negeri 1 Rambutan
+SMA Negeri 1 Rantau Alai
+SMA Negeri 1 Rantau Bayur
+SMA Negeri 1 Rantau Panjang
+SMA Negeri 1 Runjung Agung
+SMA Negeri 1 Saling
+SMA Negeri 1 Sanga Desa
+SMA Negeri 1 Sekayu
+SMA Negeri 1 Sembawa
+SMA Negeri 1 Semendawai Barat
+SMA Negeri 1 Semendawai Suku III
+SMA Negeri 1 Semendawai Timur
+SMA Negeri 1 Semende Darat Laut
+SMA Negeri 1 Semende Darat Tengah
+SMA Negeri 1 Semende Darat Ulu
+SMA Negeri 1 Sikap Dalam
+SMA Negeri 1 Simpang
+SMA Negeri 1 Sindang Danau
+SMA Negeri 1 Sirah Pulau Padang
+SMA Negeri 1 Suak Tapeh
+SMA Negeri 1 Sumber Marga Telang
+SMA Negeri 1 Sungai Are
+SMA Negeri 1 Sungai Keruh
+SMA Negeri 1 Sungai Lilin
+SMA Negeri 1 Sungai Menang
+SMA Negeri 1 Sungai Pinang
+SMA Negeri 1 Sungai Rotan
+SMA Negeri 1 Talang Kelapa
+SMA Negeri 1 Talang Padang
+SMA Negeri 1 Talang Ubi
+SMA Negeri 1 Tanah Abang
+SMA Negeri 1 Tanjung Agung
+SMA Negeri 1 Tanjung Batu
+SMA Negeri 1 Tanjung Lago
+SMA Negeri 1 Tanjung Lubuk
+SMA Negeri 1 Tanjung Raja
+SMA Negeri 1 Tanjung Sakti Pumi
+SMA Negeri 1 Tanjung Sakti Pumu
+SMA Negeri 1 Tanjung Tebat
+SMA Negeri 1 Tebing Tinggi
+SMA Negeri 1 Teluk Gelam
+SMA Negeri 1 Tiga Dihaji
+SMA Negeri 1 Tulung Selapan
+SMA Negeri 1 Tungkal Ilir
+SMA Negeri 1 Tungkal Jaya
+SMA Negeri 1 Ujan Mas
+SMA Negeri 1 Ulu Musi
+SMA Negeri 1 Unggulan Muara Enim
+SMA Negeri 1 Warkuk Ranau Selatan
+SMA Negeri 10 Lubuklinggau
+SMA Negeri 10 OKU
+SMA Negeri 10 Palembang
+SMA Negeri 11 Lubuklinggau
+SMA Negeri 11 OKU
+SMA Negeri 11 Palembang
+SMA Negeri 12 OKU
+SMA Negeri 12 Palembang
+SMA Negeri 13 OKU
+SMA Negeri 13 Palembang
+SMA Negeri 14 OKU
+SMA Negeri 14 Palembang
+SMA Negeri 15 OKU
+SMA Negeri 15 Palembang
+SMA Negeri 16 OKU
+SMA Negeri 16 Palembang
+SMA Negeri 18 Palembang
+SMA Negeri 19 Palembang
+SMA Negeri 2 Abab
+SMA Negeri 2 Air Sugihan
+SMA Negeri 2 Babat Supat
+SMA Negeri 2 Babat Toman
+SMA Negeri 2 Banyuasin I
+SMA Negeri 2 Banyuasin II
+SMA Negeri 2 Batanghari Leko
+SMA Negeri 2 Bayung Lencir
+SMA Negeri 2 Belitang
+SMA Negeri 2 Belitang II
+SMA Negeri 2 Buay Pematang Ribu Ranau Tengah
+SMA Negeri 2 Gelumbang
+SMA Negeri 2 Indralaya
+SMA Negeri 2 Indralaya Utara
+SMA Negeri 2 Kayuagung
+SMA Negeri 2 Keluang
+SMA Negeri 2 Kikim Selatan
+SMA Negeri 2 Kikim Tengah
+SMA Negeri 2 Kikim Timur
+SMA Negeri 2 Lahat
+SMA Negeri 2 Lais
+SMA Negeri 2 Lalan
+SMA Negeri 2 Lempuing
+SMA Negeri 2 Lempuing Jaya
+SMA Negeri 2 Lintang Kanan
+SMA Negeri 2 Lubuklinggau
+SMA Negeri 2 Martapura
+SMA Negeri 2 Mesuji
+SMA Negeri 2 Mesuji Makmur
+SMA Negeri 2 Muara Kuang
+SMA Negeri 2 Muara Pinang
+SMA Negeri 2 Muara Sugihan
+SMA Negeri 2 Muaradua
+SMA Negeri 2 OKU
+SMA Negeri 2 Pagar Alam
+SMA Negeri 2 Palembang
+SMA Negeri 2 Pedamaran
+SMA Negeri 2 Pemulutan
+SMA Negeri 2 Penukal
+SMA Negeri 2 Penukal Utara
+SMA Negeri 2 Plakat Tinggi
+SMA Negeri 2 Prabumulih
+SMA Negeri 2 Pulau Rimau
+SMA Negeri 2 Rambang Kuang
+SMA Negeri 2 Rambang Niru
+SMA Negeri 2 Rujukan Muara Enim
+SMA Negeri 2 Sanga Desa
+SMA Negeri 2 Sembawa
+SMA Negeri 2 Semendawai Suku III
+SMA Negeri 2 Simpang
+SMA Negeri 2 Sungai Keruh
+SMA Negeri 2 Sungai Lilin
+SMA Negeri 2 Tanah Abang
+SMA Negeri 2 Tanjung Batu
+SMA Negeri 2 Tanjung Raja
+SMA Negeri 2 Tebing Tinggi
+SMA Negeri 2 Tulung Selapan
+SMA Negeri 2 Tungkal Ilir
+SMA Negeri 2 Tungkal Jaya
+SMA Negeri 2 Unggul Sekayu
+SMA Negeri 2 Unggulan Talang Ubi
+SMA Negeri 20 Palembang
+SMA Negeri 21 Palembang
+SMA Negeri 22 Palembang
+SMA Negeri 3 Air Sugihan
+SMA Negeri 3 Babat Toman
+SMA Negeri 3 Banyuasin I
+SMA Negeri 3 Banyuasin III
+SMA Negeri 3 Bayung Lencir
+SMA Negeri 3 Kayuagung
+SMA Negeri 3 Kikim Timur
+SMA Negeri 3 Lahat
+SMA Negeri 3 Lais
+SMA Negeri 3 Lalan
+SMA Negeri 3 Lubuklinggau
+SMA Negeri 3 Martapura
+SMA Negeri 3 Muara Enim
+SMA Negeri 3 OKU
+SMA Negeri 3 Pagar Alam
+SMA Negeri 3 Palembang
+SMA Negeri 3 Penukal
+SMA Negeri 3 Penukal Utara
+SMA Negeri 3 Prabumulih
+SMA Negeri 3 Pulau Rimau
+SMA Negeri 3 Sekayu
+SMA Negeri 3 Sungai Lilin
+SMA Negeri 3 Talang Ubi
+SMA Negeri 3 Tebing Tinggi
+SMA Negeri 3 Tungkal Jaya
+SMA Negeri 4 Bayung Lencir
+SMA Negeri 4 Kayuagung
+SMA Negeri 4 Lahat
+SMA Negeri 4 Lais
+SMA Negeri 4 Lalan
+SMA Negeri 4 Lubuklinggau
+SMA Negeri 4 OKU
+SMA Negeri 4 Pagar Alam
+SMA Negeri 4 Palembang
+SMA Negeri 4 Prabumulih
+SMA Negeri 4 Sekayu
+SMA Negeri 4 Talang Ubi
+SMA Negeri 5 Lahat
+SMA Negeri 5 Lubuklinggau
+SMA Negeri 5 OKU
+SMA Negeri 5 Pagar Alam
+SMA Negeri 5 Palembang
+SMA Negeri 5 Prabumulih
+SMA Negeri 5 Talang Ubi
+SMA Negeri 6 Lubuklinggau
+SMA Negeri 6 OKU
+SMA Negeri 6 Pagar Alam
+SMA Negeri 6 Palembang
+SMA Negeri 6 Prabumulih
+SMA Negeri 6 Talang Ubi
+SMA Negeri 7 Lubuklinggau
+SMA Negeri 7 OKU
+SMA Negeri 7 Palembang
+SMA Negeri 7 Prabumulih
+SMA Negeri 8 Lubuklinggau
+SMA Negeri 8 OKU
+SMA Negeri 8 Palembang
+SMA Negeri 8 Prabumulih
+SMA Negeri 9 Lubuklinggau
+SMA Negeri 9 OKU
+SMA Negeri 9 Palembang
+SMA Negeri 9 Prabumulih
+SMA Negeri Bangun Jaya
+SMA Negeri Beringin Makmur
+SMA Negeri Bingin Teluk
+SMA Negeri Bulang Tengah Suku Ulu
+SMA Negeri Campursari
+SMA Negeri Giriyoso
+SMA Negeri Jaya Loka
+SMA Negeri Karang Dapo
+SMA Negeri Karang Jaya
+SMA Negeri Karya Sakti
+SMA Negeri Maur
+SMA Negeri Megang Sakti
+SMA Negeri Megang Sakti II
+SMA Negeri Muara Beliti
+SMA Negeri Muara Kelingi
+SMA Negeri Muara Kelingi II
+SMA Negeri Muara Lakitan
+SMA Negeri Nibung
+SMA Negeri Pauh
+SMA Negeri Plus 2 Banyuasin III
+SMA Negeri Purwodadi
+SMA Negeri Rawas Ilir
+SMA Negeri Rawas Ulu
+SMA Negeri Rupit
+SMA Negeri Selangit
+SMA Negeri Simpang Nibung
+SMA Negeri Simpang Semambang
+SMA Negeri Suka Karya
+SMA Negeri Sumatera Selatan (SMAN Sumsel)
+SMA Negeri Sumber Harta
+SMA Negeri Sungai Bunut
+SMA Negeri Surulangun
+SMA Negeri Taba Gindo
+SMA Negeri Terawas
+SMA Negeri Terusan
+SMA Negeri Tiang Pumpung Kepungut
+SMA Negeri Tuah Negeri
+SMA Negeri Tugumulyo
+SMA Negeri Ulu Rawas
+SMA NU Pagar Alam
+SMA Nurul Amal Palembang
+SMA Nurul Huda Sukaraja
+SMA Nurul Ilmi Banyuasin
+SMA Nurul Iman Palembang
+SMA Nusantara Lubuklinggau/Musi Rawas
+SMA Patra Mandiri 01 Palembang
+SMA Pembina Palembang
+SMA Pembina Pendopo
+SMA PGRI 1 Baturaja
+SMA PGRI 1 Lubuklinggau
+SMA PGRI 1 Martapura
+SMA PGRI 1 Muara Enim
+SMA PGRI 1 Palembang
+SMA PGRI 2 Palembang
+SMA PGRI 4 Palembang
+SMA PGRI Belitang
+SMA PGRI Betung
+SMA PGRI Gelumbang
+SMA PGRI Indralaya
+SMA PGRI Kayuagung
+SMA PGRI Lahat
+SMA PGRI Muaradua
+SMA PGRI Pagar Alam
+SMA PGRI Pangkalan Balai
+SMA PGRI Pendopo
+SMA PGRI Prabumulih
+SMA PGRI Rupit
+SMA PGRI Sekayu
+SMA PGRI Sungai Lilin
+SMA PGRI Tanjung Raja
+SMA PGRI Tugumulyo
+SMA Plus Negeri 17 Palembang
+SMA Pondok Pesantren Darussalam Al-Madani Lahat
+SMA Pusri Palembang
+SMA Putra Putri Bangsa Lubuklinggau
+SMA Rahmaniyah Sekayu
+SMA Raudhatul Ulum Banyuasin
+SMA Sandika Sukajadi
+SMA Sanjaya Talang Kelapa
+SMA Santa Maria Prabumulih
+SMA Santo Yosef Lahat
+SMA Santo Yosef Muara Enim
+SMA Sejahtera Palembang
+SMA Sentosa Bhakti Baturaja
+SMA Sriguna Palembang
+SMA Sultan Mahmud Badaruddin Palembang
+SMA Tamansiswa Palembang
+SMA Tamansiswa Prabumulih
+SMA Taruna Tunas Bangsa Baturaja
+SMA Taruna Tunas Bangsa Baturaja/Banyuasin
+SMA Tri Dharma Palembang
+SMA Utama Bakti Palembang
+SMA Xaverius 1 Palembang
+SMA Xaverius 2 Palembang
+SMA Xaverius 3 Palembang
+SMA Xaverius 4 Palembang
+SMA Xaverius Baturaja
+SMA Xaverius Belitang
+SMA Xaverius Lubuklinggau
+SMA Xaverius Tugumulyo
+SMA Yadika Lubai
+SMA Yadika Lubuklinggau
+SMA Yadika Talang Kelapa
+SMA Yayasan Bakti Prabumulih
+SMA YIS Martapura
+SMA YKPP Pendopo
+SMA YPI Tunas Bangsa Palembang
+SMA YWKA Palembang
