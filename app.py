@@ -115,7 +115,6 @@ DEV_EDITABLE_COLUMNS = {
     },
     "vouchers": {
         "code": ("code", 20),
-        "discount_amount": ("integer", (0, 100_000_000)),
         "expires_at": ("text", 40), "active": ("select", ("0", "1")),
         "referral_type": ("select", ("other", "school", "ba")),
         "usage_limit": ("integer_optional", (1, 1_000_000)),
@@ -128,8 +127,8 @@ DEV_EDITABLE_COLUMNS = {
         "price": ("integer", (0, 100_000_000)), "starts_at": ("text_optional", 40),
         "ends_at": ("text_optional", 40),
     },
-    "voucher_discount_settings": {
-        "discount_amount": ("integer_optional", (0, 100_000_000)),
+    "ticket_phase_referral_prices": {
+        "price": ("integer", (0, 100_000_000)),
     },
     "ba_missions": {
         "stage": ("text", 80), "title": ("text", 180),
@@ -143,7 +142,7 @@ DEV_EDITABLE_COLUMNS = {
 DEV_TABLE_TITLES = {
     "users": "Akun pengguna", "vouchers": "Voucher",
     "ticket_pricing_settings": "Pengaturan harga", "ticket_phase_prices": "Harga tiap fase",
-    "voucher_discount_settings": "Diskon kode",
+    "ticket_phase_referral_prices": "Harga referral tiap fase",
     "ba_missions": "Daftar misi BA", "ba_referral_codes": "Kode referral BA",
 }
 
@@ -443,14 +442,13 @@ def developer_create_ba_code():
 def developer_create_school_code():
     try:
         code = _dev_database_value("vouchers", "code", request.form.get("code", ""))
-        discount_amount = _dev_database_value("vouchers", "discount_amount", request.form.get("discount_amount", ""))
         usage_limit = _dev_database_value("vouchers", "usage_limit", request.form.get("usage_limit", ""))
         expires_input = request.form.get("expires_at", "").strip()
         expires = datetime.fromisoformat(_phase_datetime_local(expires_input))
         if expires <= datetime.now(timezone.utc):
             raise ValueError("Masa berlaku harus berada di waktu mendatang.")
     except (ValueError, TypeError):
-        flash("Isi kode, diskon, masa berlaku mendatang, dan kuota dengan benar.", "error")
+        flash("Isi kode, masa berlaku mendatang, dan kuota dengan benar.", "error")
         return redirect(url_for("developer_dashboard", table="vouchers"))
     db = _dashboard_db()
     try:
@@ -459,7 +457,7 @@ def developer_create_school_code():
                 or db.execute("SELECT 1 FROM ba_referral_codes WHERE code=? COLLATE NOCASE", (code,)).fetchone()):
             raise ValueError("Kode sudah dipakai. Pilih kode yang lain.")
         db.execute("""INSERT INTO vouchers(code,discount_amount,expires_at,active,referral_type,usage_limit)
-            VALUES(?,?,?,1,'school',?)""", (code, discount_amount, expires.isoformat(), usage_limit))
+            VALUES(?,0,?,1,'school',?)""", (code, expires.isoformat(), usage_limit))
         db.commit()
     except ValueError as exc:
         db.rollback()
@@ -512,19 +510,20 @@ def _render_ba_dashboard(ba_id, admin_view):
             ORDER BY m.sort_order""", (ba_id,)).fetchall()
     finally:
         db.close()
-    discount_percent = min(redeemed * 5, 100)
     db = _dashboard_db()
     try:
-        ticket_price = ticket_pricing(db)["prices"]["Single"]
+        pricing = ticket_pricing(db)
     finally:
         db.close()
-    discount_amount = ticket_price if discount_percent == 100 else ticket_price * discount_percent // 100
+    ticket_price = pricing["prices"]["Single"]
+    referral_price = pricing["referral_prices"]["ba"]["Single"]
     referral_link = f"{public_base_url()}/?ref={code}#paket" if code else ""
     return render_template(
         "dashboard_ba.html", name=profile["full_name"], school=profile["school"], code=code,
-        redeemed=redeemed, progress=min(redeemed, 10), discount_percent=discount_percent,
-        ticket_price=ticket_price, discount_amount=discount_amount,
-        final_price=max(ticket_price - discount_amount, 0), referral_link=referral_link,
+        redeemed=redeemed, progress=min(redeemed, 10), phase=pricing["phase"],
+        ticket_price=ticket_price, referral_price=referral_price,
+        referral_available=(pricing["phase"] != "Early Bird" and referral_price > 0),
+        referral_link=referral_link,
         recent_orders=recent_orders, missions=missions, admin_view=admin_view,
         ba_id=ba_id, csrf_token=session.setdefault("csrf_token", secrets.token_urlsafe(32)),
     )
@@ -736,14 +735,17 @@ def dashboard_admin():
         phase_rows = db.execute("""SELECT phase,package,price,starts_at,ends_at FROM ticket_phase_prices
             ORDER BY CASE phase WHEN 'Early Bird' THEN 1 WHEN 'Presale' THEN 2 WHEN 'Normal' THEN 3 WHEN 'Flashsale' THEN 4 ELSE 5 END,
             package""").fetchall()
-        voucher_discount_rows = db.execute("""SELECT referral_type,package,discount_amount
-            FROM voucher_discount_settings""").fetchall()
+        referral_price_rows = db.execute("""SELECT referral_type,phase,package,price
+            FROM ticket_phase_referral_prices""").fetchall()
     finally:
         db.close()
-    phase_settings = {phase: {"prices": {}, "starts_at": "", "ends_at": ""} for phase in PACKAGE_PHASES}
-    voucher_discounts = {kind: {package: None for package in PACKAGES} for kind in ("school", "ba")}
-    for row in voucher_discount_rows:
-        voucher_discounts[row["referral_type"]][row["package"]] = row["discount_amount"]
+    phase_settings = {
+        phase: {"prices": {}, "referral_prices": {kind: {} for kind in ("school", "ba")},
+                "starts_at": "", "ends_at": ""}
+        for phase in PACKAGE_PHASES
+    }
+    for row in referral_price_rows:
+        phase_settings[row["phase"]]["referral_prices"][row["referral_type"]][row["package"]] = row["price"]
     for row in phase_rows:
         phase_settings[row["phase"]]["prices"][row["package"]] = row["price"]
         if row["starts_at"]:
@@ -761,7 +763,6 @@ def dashboard_admin():
         payment={row["status"]: dict(row) for row in payment},
         pricing=pricing, package_names=list(PACKAGES), phase_names=PACKAGE_PHASES,
         phase_settings=phase_settings,
-        voucher_discounts=voucher_discounts,
         user_role=session.get("role", ""),
         csrf_token=session.setdefault("csrf_token", secrets.token_urlsafe(32)),
     )
@@ -780,24 +781,34 @@ def save_ticket_pricing():
     try:
         for phase in PACKAGE_PHASES:
             raw_prices = {}
+            referral_prices = {kind: {} for kind in ("school", "ba")}
             for package_name in PACKAGES:
                 value = int(request.form.get(f"price_{phase}_{package_name}", ""))
                 if value != 0 and not 1000 <= value <= 100_000_000:
                     raise ValueError
                 raw_prices[package_name] = value
+                for kind in ("school", "ba"):
+                    referral_value = int(request.form.get(
+                        f"referral_price_{kind}_{phase}_{package_name}", ""
+                    ))
+                    if referral_value != 0 and not 1000 <= referral_value <= 100_000_000:
+                        raise ValueError
+                    if referral_value > value:
+                        raise ValueError
+                    referral_prices[kind][package_name] = referral_value
             starts_at = _phase_datetime_local(request.form.get(f"start_{phase}", "").strip())
             ends_at = _phase_datetime_local(request.form.get(f"end_{phase}", "").strip())
             if bool(starts_at) != bool(ends_at) or (starts_at and starts_at >= ends_at):
                 raise ValueError
-            phase_values[phase] = (raw_prices, starts_at, ends_at)
+            phase_values[phase] = (raw_prices, referral_prices, starts_at, ends_at)
     except (TypeError, ValueError):
-        flash("Isi harga 0 jika paket tidak tersedia, atau Rp1.000–Rp100.000.000; pastikan tanggal valid.", "error")
+        flash("Pastikan harga referral tidak melebihi harga normal dan isi 0 untuk paket yang tidak tersedia.", "error")
         return redirect(url_for("dashboard_admin"))
     if mode == "automatic":
-        if any(not starts or not ends for _, starts, ends in phase_values.values()):
+        if any(not starts or not ends for _, _, starts, ends in phase_values.values()):
             flash("Mode otomatis memerlukan tanggal mulai dan selesai untuk setiap fase.", "error")
             return redirect(url_for("dashboard_admin"))
-        intervals = sorted((starts, ends) for _, starts, ends in phase_values.values())
+        intervals = sorted((starts, ends) for _, _, starts, ends in phase_values.values())
         if any(intervals[index][0] < intervals[index - 1][1] for index in range(1, len(intervals))):
             flash("Jadwal fase tidak boleh saling bertumpuk.", "error")
             return redirect(url_for("dashboard_admin"))
@@ -805,10 +816,15 @@ def save_ticket_pricing():
     try:
         db.execute("BEGIN IMMEDIATE")
         db.execute("UPDATE ticket_pricing_settings SET mode=?,manual_phase=? WHERE id=1", (mode, manual_phase))
-        for phase, (prices, starts, ends) in phase_values.items():
+        for phase, (prices, referral_prices, starts, ends) in phase_values.items():
             db.executemany("""UPDATE ticket_phase_prices SET price=?,starts_at=?,ends_at=?
                 WHERE phase=? AND package=?""",
                 [(price, starts, ends, phase, package_name) for package_name, price in prices.items()])
+            db.executemany("""UPDATE ticket_phase_referral_prices SET price=?
+                WHERE referral_type=? AND phase=? AND package=?""",
+                [(price, kind, phase, package_name)
+                 for kind, values in referral_prices.items()
+                 for package_name, price in values.items()])
         db.commit()
     except Exception:
         db.rollback()
@@ -817,38 +833,6 @@ def save_ticket_pricing():
         db.close()
     flash("Pengaturan fase dan harga tiket berhasil disimpan.", "success")
     return redirect(url_for("dashboard_admin"))
-
-
-@app.post("/dashboard-admin/diskon-voucher")
-@admin_required
-@csrf_required
-def save_voucher_discounts():
-    values = {}
-    try:
-        for kind in ("school", "ba"):
-            for package_name in PACKAGES:
-                raw = request.form.get(f"discount_{kind}_{package_name}", "").strip()
-                amount = None if raw == "" else int(raw)
-                if amount is not None and not 0 <= amount <= 100_000_000:
-                    raise ValueError
-                values[(kind, package_name)] = amount
-    except (TypeError, ValueError):
-        flash("Diskon harus berupa angka rupiah bulat dari 0 sampai 100.000.000; kosongkan untuk memakai diskon lama per kode.", "error")
-        return redirect(url_for("dashboard_admin"))
-    db = _dashboard_db()
-    try:
-        db.execute("BEGIN IMMEDIATE")
-        db.executemany("""UPDATE voucher_discount_settings SET discount_amount=?
-            WHERE referral_type=? AND package=?""",
-            [(amount, kind, package) for (kind, package), amount in values.items()])
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-    finally:
-        db.close()
-    flash("Diskon kode sekolah dan BA tersimpan. Berlaku untuk pesanan baru.", "success")
-    return redirect(url_for("dashboard_admin") + "#pengaturan-diskon")
 
 
 @app.get("/assets/<path:filename>")

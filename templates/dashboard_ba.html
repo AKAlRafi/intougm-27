@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dashboard Brand Ambassador</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-ux1') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-pricefix1') }}" />
 </head>
 
 <body class="dashboard-page">
@@ -29,26 +29,29 @@
     <section class="metric-grid">
       <article class="metric-card"><span>PEMBELI YANG SUDAH MEMBAYAR</span><strong>{{ redeemed }}</strong><small>orang
           yang memakai kodemu</small></article>
-      <article class="metric-card"><span>POTONGAN HARGA TIKETMU</span><strong>{{ discount_percent }}%</strong><small>{{
-          'Tiket gratis!' if discount_percent == 100 else 'Potongan bertambah 5% per pesanan lunas' }}</small></article>
-      <article class="metric-card"><span>HARGA DEWEKAN SETELAH DISKON</span><strong>{{ 'GRATIS' if final_price == 0 else
-          'Rp{:,.0f}'.format(final_price).replace(',', '.') }}</strong><small>harga awal Rp48.000</small></article>
+      <article class="metric-card"><span>FASE PENJUALAN AKTIF</span><strong>{{ phase }}</strong><small>Harga berlaku
+          untuk pembelian saat ini</small></article>
+      <article class="metric-card"><span>HARGA SINGLE DENGAN KODE BA</span><strong>{% if referral_available %}Rp{{
+          '{:,.0f}'.format(referral_price).replace(',', '.') }}{% elif phase == 'Early Bird' %}Belum berlaku{% else
+          %}Atur admin{% endif %}</strong><small>Harga normal {% if ticket_price > 0 %}Rp{{
+          '{:,.0f}'.format(ticket_price).replace(',', '.') }}{% else %}belum diatur{% endif %}</small></article>
     </section>
     <section class="dash-grid">
       <article class="panel progress-panel">
         <div class="panel-heading">
           <div>
             <p class="eyebrow">TARGET BERIKUTNYA</p>
-            <h2>Menuju tiket gratis</h2>
+            <h2>Performa kode referral</h2>
           </div><span class="target-badge">{{ progress }}/10</span>
         </div>
-        <p class="progress-caption">{{ redeemed }} dari 10 orang telah memakai kodemu dan membayar pesanannya.</p>
+        <p class="progress-caption">{{ redeemed }} orang telah memakai kodemu dan menyelesaikan pembayaran.</p>
         <div class="progress-track" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0"
-          aria-valuemax="10"><span style="width: {{ progress * 10 }}%"></span></div>
-        <div class="progress-foot"><span>Potongan saat ini: <b>{{ discount_percent }}%</b></span><span>10 pesanan lunas
-            = <b>TIKET GRATIS</b></span></div>
-        <p class="fine-print">Simulasi memakai harga tiket Single pada fase aktif. Setiap pesanan yang dibayar dengan kodemu
-          menambah potongan 5%, maksimal 100%.</p>
+          aria-valuemax="10"><span class="progress-fill progress-{{ progress }}"></span></div>
+        <div class="progress-foot"><span>Fase aktif: <b>{{ phase }}</b></span><span>Harga Single pengguna kode BA:
+            <b>{% if referral_available %}Rp{{ '{:,.0f}'.format(referral_price).replace(',', '.') }}{% elif phase ==
+              'Early Bird' %}Belum berlaku{% else %}ditentukan admin{% endif %}</b></span></div>
+        <p class="fine-print">Kode BA dapat digunakan mulai fase Presale. Harga referral mengikuti tabel fiksasi dan
+          dapat diatur panitia untuk fase Flashsale.</p>
       </article>
       <article class="panel referral-panel">
         {% if code %}<p class="eyebrow">KODE PROMOSI PRIBADI</p>

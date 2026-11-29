@@ -54,6 +54,14 @@ CREATE TABLE IF NOT EXISTS ticket_phase_prices (
   PRIMARY KEY(phase, package)
 );
 
+CREATE TABLE IF NOT EXISTS ticket_phase_referral_prices (
+  referral_type TEXT NOT NULL CHECK(referral_type IN ('school','ba')),
+  phase TEXT NOT NULL,
+  package TEXT NOT NULL,
+  price INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(referral_type, phase, package)
+);
+
 CREATE TABLE IF NOT EXISTS voucher_discount_settings (
   referral_type TEXT NOT NULL CHECK(referral_type IN ('school','ba')),
   package TEXT NOT NULL,

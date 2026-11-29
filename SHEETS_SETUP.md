@@ -29,7 +29,8 @@ Data pendaftar yang mengirim formulir lama melalui `/api/pemesanan` tetap masuk 
 Pembelian paket baru masuk ke tab `Pembayaran` **hanya setelah notifikasi QRIS perangkat mencocokkan
 nominal pesanan dan menandainya PAID**.
 Tab tersebut menyimpan satu baris per peserta dengan ID pesanan, waktu dan jumlah pembayaran, paket,
-diskon/voucher, data pendaftar, data peserta, serta kode tiket. ID pesanan mencegah satu order
+diskon/voucher, data akun pendaftar (nama, sekolah, email, dan WhatsApp), data peserta, serta kode
+tiket. ID pesanan mencegah satu order
 tercatat dua kali jika callback dicoba ulang. Baris pembayaran tidak dibuat oleh callback pending,
 batal, ditolak, atau kedaluwarsa.
 

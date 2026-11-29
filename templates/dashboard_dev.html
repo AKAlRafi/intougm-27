@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
   <title>Developer Console · InTO UGM 2027</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-ux1') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-pricefix1') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='dev-dashboard.css', v='20261107-1') }}" />
 </head>
 <body class="dashboard-page dev-page">
@@ -39,9 +39,9 @@
       <p class="dev-help">Grid ini menampilkan kolom database secara langsung. Ubah sel yang bisa diedit, lalu tekan Simpan pada barisnya. Kolom sensitif dan data pesanan dilindungi.</p>
       <div class="dev-table-tabs">
         {% for item in table_stats %}
-          {% if item.name in ['users','vouchers','ticket_pricing_settings','ticket_phase_prices','voucher_discount_settings','ba_missions','ba_referral_codes'] %}
+          {% if item.name in ['users','vouchers','ticket_pricing_settings','ticket_phase_prices','ticket_phase_referral_prices','ba_missions','ba_referral_codes'] %}
             <a class="dev-table-tab {{ 'is-active' if item.name == selected_table else '' }}" href="{{ url_for('developer_dashboard', table=item.name) }}">
-              <span>{{ {'users':'Akun pengguna','vouchers':'Voucher','ticket_pricing_settings':'Pengaturan harga','ticket_phase_prices':'Harga fase','voucher_discount_settings':'Diskon voucher','ba_missions':'Misi BA','ba_referral_codes':'Kode referral'}[item.name] }}</span><b>{{ item.count }}</b>
+              <span>{{ {'users':'Akun pengguna','vouchers':'Voucher','ticket_pricing_settings':'Pengaturan harga','ticket_phase_prices':'Harga normal tiap fase','ticket_phase_referral_prices':'Harga referral tiap fase','ba_missions':'Misi BA','ba_referral_codes':'Kode referral BA'}[item.name] }}</span><b>{{ item.count }}</b>
             </a>
           {% else %}
             <div class="dev-table-tab is-readonly"><span>{{ item.name }}</span><b>{{ item.count }}</b></div>
@@ -77,7 +77,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
           <strong>Tambah kode referral sekolah</strong><br />
           <label>Kode <input name="code" type="text" minlength="4" maxlength="20" pattern="[A-Za-z0-9]{4,20}" required /></label>
-          <label>Potongan (rupiah) <input name="discount_amount" type="number" min="0" max="100000000" step="1000" required /></label>
+          <small>Harga akhir mengikuti pengaturan harga referral sekolah di tabel tiap fase.</small>
           <label>Berlaku sampai <input name="expires_at" type="datetime-local" required /></label>
           <label>Kuota pemakaian (kosongkan untuk tanpa batas) <input name="usage_limit" type="number" min="1" max="1000000" /></label>
           <button class="review-button approve" type="submit">Tambah kode sekolah</button>

@@ -86,12 +86,22 @@ function savePaidOrder(data, properties) {
       "Email Peserta",
       "WhatsApp Peserta",
       "Kode Tiket",
+      "Asal Sekolah Pendaftar",
     ];
 
     if (sheet.getLastRow() === 0) {
       sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     } else {
       const currentHeaders = sheet.getRange(1, 1, 1, headers.length).getDisplayValues()[0];
+      // Keep existing payment rows intact when upgrading from the prior 15-column layout.
+      const previousHeaders = headers.slice(0, -1);
+      if (
+        previousHeaders.every((header, index) => currentHeaders[index] === header) &&
+        !currentHeaders[headers.length - 1]
+      ) {
+        sheet.getRange(1, headers.length).setValue(headers[headers.length - 1]);
+        currentHeaders[headers.length - 1] = headers[headers.length - 1];
+      }
       if (headers.some((header, index) => currentHeaders[index] !== header)) {
         throw new Error("Header tab Pembayaran berbeda dari format yang diperlukan.");
       }
@@ -124,6 +134,7 @@ function savePaidOrder(data, properties) {
       safeCell(person.email),
       safeCell(person.phone),
       safeCell(person.ticket_code),
+      safeCell(order.buyer_school),
     ]);
     const firstRow = lastRow + 1;
     sheet.getRange(firstRow, 1, rows.length, headers.length).setValues(rows);

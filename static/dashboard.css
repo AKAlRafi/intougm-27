@@ -230,6 +230,18 @@ a {
     transition: width .4s
 }
 
+.progress-track .progress-0 { width: 0%; }
+.progress-track .progress-1 { width: 10%; }
+.progress-track .progress-2 { width: 20%; }
+.progress-track .progress-3 { width: 30%; }
+.progress-track .progress-4 { width: 40%; }
+.progress-track .progress-5 { width: 50%; }
+.progress-track .progress-6 { width: 60%; }
+.progress-track .progress-7 { width: 70%; }
+.progress-track .progress-8 { width: 80%; }
+.progress-track .progress-9 { width: 90%; }
+.progress-track .progress-10 { width: 100%; }
+
 .progress-foot {
     display: flex;
     justify-content: space-between;
@@ -1075,6 +1087,20 @@ td:last-child {
 
 .pricing-price-grid {
     grid-template-columns: 1fr
+}
+
+.pricing-package-card {
+    display: grid;
+    gap: 9px;
+    padding: 11px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: rgba(3, 18, 30, .22)
+}
+
+.pricing-package-card > strong {
+    color: var(--cyan);
+    font-size: 12px
 }
 
 .pricing-time-grid {

@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dashboard Admin · InTO UGM 2027</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-ux1') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-pricefix1') }}" />
 </head>
 
 <body class="dashboard-page">
@@ -33,8 +33,11 @@
         </div>
         <span class="target-badge">Aktif: {{ pricing.phase }}</span>
       </div>
-      <p class="pricing-help">Harga yang disimpan berlaku untuk pembeli berikutnya. Isi 0 jika paket tidak tersedia pada
-        fase itu. Pesanan yang sudah dibuat tetap memakai harga awalnya.</p>
+      <p class="pricing-help">Isi harga normal dan harga akhir setelah referral sekolah/BA untuk tiap fase. Isi 0 jika
+        paket tidak tersedia. Harga Flashsale bersifat adaptif dan harus diisi admin. Pesanan yang sudah dibuat tetap
+        memakai harga awalnya.</p>
+      <p class="pricing-help">Kode referral sekolah mengikuti harga referral pada tabel. Kode BA baru berlaku mulai
+        Presale. Fase Sosialisasi hanya dapat dibeli memakai kode referral.</p>
       {% if pricing.mode == 'automatic' and not pricing.schedule_active %}<p class="dash-alert error">Saat ini tidak ada
         jadwal yang aktif. Harga sementara mengikuti fase cadangan yang dipilih.</p>{% endif %}
       <form class="pricing-form" method="post" action="{{ url_for('save_ticket_pricing') }}">
@@ -54,9 +57,17 @@
           {% for phase in phase_names %}<fieldset class="pricing-phase">
             <legend>{{ phase }}</legend>
             <div class="pricing-price-grid">{% for package in package_names %}
-              <label>{{ package }} (Rp, 0 = tidak tersedia)<input type="number" name="price_{{ phase }}_{{ package }}"
-                  min="0" max="100000000" step="1000" required
-                  value="{{ phase_settings[phase].prices[package] }}" /></label>
+              <div class="pricing-package-card"><strong>{{ package }}</strong>
+                <label>Harga normal (Rp)<input type="number" name="price_{{ phase }}_{{ package }}"
+                    min="0" max="100000000" step="1000" required
+                    value="{{ phase_settings[phase].prices[package] }}" /></label>
+                <label>Referral sekolah (Rp)<input type="number"
+                    name="referral_price_school_{{ phase }}_{{ package }}" min="0" max="100000000" step="1000" required
+                    value="{{ phase_settings[phase].referral_prices.school[package] }}" /></label>
+                <label>Referral BA (Rp)<input type="number"
+                    name="referral_price_ba_{{ phase }}_{{ package }}" min="0" max="100000000" step="1000" required
+                    value="{{ phase_settings[phase].referral_prices.ba[package] }}" /></label>
+              </div>
               {% endfor %}
             </div>
             <div class="pricing-time-grid"><label>Mulai (WIB)<input type="datetime-local" name="start_{{ phase }}"
@@ -67,21 +78,6 @@
           </fieldset>{% endfor %}
         </div>
         <button class="review-button approve" type="submit">Simpan harga dan fase</button>
-      </form>
-    </section>
-    <section class="panel pricing-panel" id="pengaturan-diskon">
-      <div class="panel-heading"><div><p class="eyebrow">KODE PROMOSI</p><h2>Diskon kode sekolah dan BA</h2></div></div>
-      <p class="pricing-help">Masukkan nominal potongan dalam rupiah untuk setiap paket. Contoh: harga Single Rp50.000 dan diskon Rp15.000, maka peserta membayar Rp35.000. Potongan dibatasi sebesar harga paket. Kosongkan untuk mempertahankan diskon lama per kode sekolah; kode BA yang kosong tidak memberi potongan. Perubahan berlaku untuk pesanan baru.</p>
-      <form class="pricing-form" method="post" action="{{ url_for('save_voucher_discounts') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-        <div class="pricing-phase-grid">
-          {% for kind, title in [('school','Kode voucher sekolah'),('ba','Kode referral BA')] %}
-            <fieldset class="pricing-phase"><legend>{{ title }}</legend><div class="pricing-price-grid">
-              {% for package in package_names %}<label>{{ package }} · harga fase aktif Rp{{ '{:,.0f}'.format(pricing.prices[package]).replace(',', '.') }}<input type="number" name="discount_{{ kind }}_{{ package }}" min="0" max="100000000" step="1000" placeholder="Rp potongan" value="{{ voucher_discounts[kind][package] if voucher_discounts[kind][package] is not none else '' }}" /></label>{% endfor %}
-            </div></fieldset>
-          {% endfor %}
-        </div>
-        <button class="review-button approve" type="submit">Simpan diskon voucher</button>
       </form>
     </section>
     <section class="metric-grid admin-metrics">

@@ -40,8 +40,25 @@ PHASE_DEFAULT_PRICES = {
     "Early Bird": {"Single": 38000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 108000, "Keluarga Besar/Circle": 0},
     "Presale": {"Single": 45000, "Child-Free/Duo": 80000, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
     "Normal": {"Single": 50000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 145000, "Keluarga Besar/Circle": 225000},
-    "Flashsale": {"Single": 50000, "Child-Free/Duo": 80000, "Keluarga Berencana/Trio": 145000, "Keluarga Besar/Circle": 225000},
+    # The fixed price sheet marks Flashsale prices as adaptive; admin must set them.
+    "Flashsale": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
     "Sosialisasi": {"Single": 38000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 105000, "Keluarga Besar/Circle": 0},
+}
+REFERRAL_DEFAULT_PRICES = {
+    "school": {
+        "Early Bird": {"Single": 36000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 105000, "Keluarga Besar/Circle": 0},
+        "Presale": {"Single": 40000, "Child-Free/Duo": 75000, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
+        "Normal": {"Single": 45000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 130000, "Keluarga Besar/Circle": 205000},
+        "Flashsale": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
+        "Sosialisasi": {"Single": 38000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 105000, "Keluarga Besar/Circle": 0},
+    },
+    "ba": {
+        "Early Bird": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
+        "Presale": {"Single": 40000, "Child-Free/Duo": 75000, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
+        "Normal": {"Single": 45000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 130000, "Keluarga Besar/Circle": 205000},
+        "Flashsale": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
+        "Sosialisasi": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
+    },
 }
 JAKARTA = ZoneInfo("Asia/Jakarta")
 TICKET_ALPHABET = string.ascii_uppercase + string.digits
@@ -177,6 +194,11 @@ def init_store(app):
           phase TEXT NOT NULL, package TEXT NOT NULL, price INTEGER NOT NULL,
           starts_at TEXT, ends_at TEXT, PRIMARY KEY(phase,package)
         );
+        CREATE TABLE IF NOT EXISTS ticket_phase_referral_prices (
+          referral_type TEXT NOT NULL CHECK(referral_type IN ('school','ba')),
+          phase TEXT NOT NULL, package TEXT NOT NULL, price INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY(referral_type,phase,package)
+        );
         CREATE TABLE IF NOT EXISTS voucher_discount_settings (
           referral_type TEXT NOT NULL CHECK(referral_type IN ('school','ba')),
           package TEXT NOT NULL,
@@ -238,6 +260,11 @@ def init_store(app):
             for package_name, package in PACKAGES.items():
                 db.execute("""INSERT OR IGNORE INTO ticket_phase_prices(phase,package,price)
                     VALUES(?,?,?)""", (phase, package_name, PHASE_DEFAULT_PRICES[phase][package_name]))
+                for referral_type in ("school", "ba"):
+                    db.execute("""INSERT OR IGNORE INTO ticket_phase_referral_prices
+                        (referral_type,phase,package,price) VALUES(?,?,?,?)""",
+                        (referral_type, phase, package_name,
+                         REFERRAL_DEFAULT_PRICES[referral_type][phase][package_name]))
         for referral_type in ("school", "ba"):
             for package_name in PACKAGES:
                 db.execute("""INSERT OR IGNORE INTO voucher_discount_settings
@@ -389,8 +416,17 @@ def ticket_pricing(db, now=None):
     for row in db.execute("SELECT package,price FROM ticket_phase_prices WHERE phase=?", (phase,)):
         if row["package"] in PACKAGES:
             prices[row["package"]] = row["price"]
+    referral_prices = {
+        kind: dict(REFERRAL_DEFAULT_PRICES[kind][phase]) for kind in ("school", "ba")
+    }
+    for row in db.execute(
+        "SELECT referral_type,package,price FROM ticket_phase_referral_prices WHERE phase=?", (phase,)
+    ):
+        if row["referral_type"] in referral_prices and row["package"] in PACKAGES:
+            referral_prices[row["referral_type"]][row["package"]] = row["price"]
     return {"phase": phase, "mode": mode, "manual_phase": manual_phase,
-            "prices": prices, "schedule_active": schedule_active}
+            "prices": prices, "referral_prices": referral_prices,
+            "schedule_active": schedule_active}
 
 
 def _phase_datetime_local(value):
@@ -915,16 +951,20 @@ def me():
     return jsonify(authenticated=True, name=user["full_name"], email=user["email"], role=user["role"])
 
 
-def _voucher(db, code, subtotal, package_name):
+def _voucher(db, code, subtotal, package_name, phase):
     code = code.strip().upper()
     if not code:
         return "", 0, "", True
     ba_code = db.execute("SELECT ba_user_id FROM ba_referral_codes WHERE code=? AND active=1", (code,)).fetchone()
     if ba_code:
-        configured = db.execute("""SELECT discount_amount FROM voucher_discount_settings
-            WHERE referral_type='ba' AND package=?""", (package_name,)).fetchone()
-        discount = min(subtotal, configured[0]) if configured and configured[0] is not None else 0
-        return code, discount, "Kode referral BA berhasil dipakai.", True
+        if phase in {"Early Bird", "Sosialisasi"}:
+            return code, 0, "Kode referral BA mulai berlaku pada fase Presale.", False
+        referral = db.execute("""SELECT price FROM ticket_phase_referral_prices
+            WHERE referral_type='ba' AND phase=? AND package=?""", (phase, package_name)).fetchone()
+        referral_price = referral["price"] if referral else 0
+        if referral_price <= 0 or referral_price > subtotal:
+            return code, 0, "Kode referral BA tidak tersedia untuk paket pada fase ini.", False
+        return code, subtotal - referral_price, "Kode referral BA berhasil dipakai.", True
     row = db.execute(
         "SELECT discount_amount,expires_at,active,usage_limit,referral_type FROM vouchers WHERE code=?",
         (code,),
@@ -940,6 +980,8 @@ def _voucher(db, code, subtotal, package_name):
         expires = expires.replace(tzinfo=timezone.utc)
     if not row["active"] or expires <= datetime.now(timezone.utc):
         return code, 0, "Masa berlaku kode voucher ini sudah habis.", False
+    if phase == "Sosialisasi" and row["referral_type"] != "school":
+        return code, 0, "Fase Sosialisasi hanya menerima kode referral sekolah.", False
     if row["usage_limit"] is not None:
         pending_now = datetime.now(timezone.utc).isoformat()
         used = db.execute("""SELECT COUNT(*) FROM orders WHERE voucher_code=? AND
@@ -947,12 +989,15 @@ def _voucher(db, code, subtotal, package_name):
                            (code, pending_now)).fetchone()[0]
         if used >= row["usage_limit"]:
             return code, 0, "Kuota kode voucher ini sudah terpakai semua.", False
-    configured = None
-    if row["referral_type"] in {"school", "ba"}:
-        configured = db.execute("""SELECT discount_amount FROM voucher_discount_settings
-            WHERE referral_type=? AND package=?""", (row["referral_type"], package_name)).fetchone()
-    configured_amount = configured[0] if configured else None
-    discount = min(subtotal, configured_amount if configured_amount is not None else row["discount_amount"])
+    if row["referral_type"] == "school":
+        referral = db.execute("""SELECT price FROM ticket_phase_referral_prices
+            WHERE referral_type='school' AND phase=? AND package=?""", (phase, package_name)).fetchone()
+        referral_price = referral["price"] if referral else 0
+        if referral_price <= 0 or referral_price > subtotal:
+            return code, 0, "Kode referral sekolah tidak tersedia untuk paket pada fase ini.", False
+        return code, subtotal - referral_price, "Kode referral sekolah berhasil dipakai.", True
+
+    discount = min(subtotal, row["discount_amount"])
     return code, discount, "Kode voucher berhasil dipakai.", True
 
 
@@ -971,7 +1016,12 @@ def validate_voucher():
         base_price = pricing["prices"][package_name]
         if base_price <= 0:
             return jsonify(message="Paket ini tidak tersedia pada fase harga yang sedang aktif."), 400
-        code, discount, message, valid = _voucher(db, str(data.get("code", "")), base_price, package_name)
+        code, discount, message, valid = _voucher(
+            db, str(data.get("code", "")), base_price, package_name, pricing["phase"]
+        )
+        if pricing["phase"] == "Sosialisasi" and not code:
+            valid = False
+            message = "Fase Sosialisasi hanya dapat dibeli dengan kode referral sekolah."
     return jsonify(
         code=code,
         discount_amount=discount,
@@ -1035,8 +1085,11 @@ def create_order():
             return jsonify(message="Sesi masukmu sudah berakhir. Masuk lagi untuk melanjutkan."), 401
         # Only the account email may receive the receipt for the registering purchaser.
         clean[0]["email"] = owner["email"]
+        raw_code = str(data.get("voucher_code", ""))
+        if pricing["phase"] == "Sosialisasi" and not raw_code.strip():
+            return jsonify(message="Fase Sosialisasi hanya dapat dibeli dengan kode referral sekolah."), 400
         code, discount, voucher_message, _voucher_valid = _voucher(
-            db, str(data.get("voucher_code", "")), base_price, package_name
+            db, raw_code, base_price, package_name, pricing["phase"]
         )
         if code and not _voucher_valid:
             return jsonify(message=voucher_message or "Kode voucher tidak bisa digunakan."), 400
@@ -1206,8 +1259,9 @@ def _sync_paid_order_to_sheets(order_id):
     stale_claim = (now - timedelta(minutes=2)).isoformat()
     with _db() as db:
         db.execute("BEGIN IMMEDIATE")
-        order = db.execute("""SELECT o.*,u.full_name AS buyer_name,u.email AS buyer_email,
-            u.phone AS buyer_phone FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?""",
+        order = db.execute("""SELECT o.*,u.full_name AS buyer_name,u.school AS buyer_school,
+            u.email AS buyer_email,u.phone AS buyer_phone
+            FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?""",
                            (order_id,)).fetchone()
         if not order or order["status"] != "PAID":
             return False
@@ -1233,6 +1287,7 @@ def _sync_paid_order_to_sheets(order_id):
                 "voucher_code": order["voucher_code"] or "",
                 "paid_at": order["paid_at"] or now.isoformat(),
                 "buyer_name": order["buyer_name"],
+                "buyer_school": order["buyer_school"],
                 "buyer_email": order["buyer_email"],
                 "buyer_phone": order["buyer_phone"],
             },
