@@ -242,6 +242,7 @@ def init_store(app):
           phase TEXT NOT NULL,
           package TEXT NOT NULL,
           price INTEGER NOT NULL CHECK(price >= 0),
+          active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
           UNIQUE(school,phase,package)
         );
         CREATE TABLE IF NOT EXISTS ba_referral_codes (
@@ -274,6 +275,9 @@ def init_store(app):
         CREATE INDEX IF NOT EXISTS idx_ba_referral_codes_user ON ba_referral_codes(ba_user_id, active);
         CREATE INDEX IF NOT EXISTS idx_pending_users_expiry ON pending_users(expires_at);
         """)
+        school_price_columns = {row[1] for row in db.execute("PRAGMA table_info(school_referral_prices)")}
+        if "active" not in school_price_columns:
+            db.execute("ALTER TABLE school_referral_prices ADD COLUMN active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))")
         for stage_setting in (
             ("Stage 1", "2026-12-15T00:00:00+07:00", "2026-12-30T23:59:59+07:00"),
             ("Stage 2", "2027-01-01T00:00:00+07:00", "2027-01-09T23:59:59+07:00"),
@@ -322,12 +326,13 @@ def init_store(app):
                 db.execute(f"UPDATE {source_table} SET school=? WHERE school=? COLLATE NOCASE",
                            (canonical_school, alias["school"]))
             for custom_price in db.execute(
-                "SELECT phase,package,price FROM school_referral_prices WHERE school=? COLLATE NOCASE",
+                "SELECT phase,package,price,active FROM school_referral_prices WHERE school=? COLLATE NOCASE",
                 (alias["school"],),
             ).fetchall():
-                db.execute("""INSERT OR IGNORE INTO school_referral_prices(school,phase,package,price)
-                    VALUES(?,?,?,?)""",
-                    (canonical_school, custom_price["phase"], custom_price["package"], custom_price["price"]))
+                db.execute("""INSERT OR IGNORE INTO school_referral_prices(school,phase,package,price,active)
+                    VALUES(?,?,?,?,?)""",
+                    (canonical_school, custom_price["phase"], custom_price["package"],
+                     custom_price["price"], custom_price["active"]))
             db.execute("DELETE FROM school_referral_prices WHERE school=? COLLATE NOCASE", (alias["school"],))
             if alias["referral_code"] and not canonical_row["referral_code"]:
                 db.execute("UPDATE school_referrals SET referral_code=?,active=? WHERE id=?",
@@ -1117,14 +1122,15 @@ def me():
         return jsonify(authenticated=False)
     with _db() as db:
         user = db.execute(
-            "SELECT email,full_name,is_verified,role FROM users WHERE id=?", (user_id,)
+            "SELECT email,full_name,school,is_verified,role FROM users WHERE id=?", (user_id,)
         ).fetchone()
     if not user or not user["is_verified"]:
         session.clear()
         return jsonify(authenticated=False)
     session["user_name"] = user["full_name"]
     session["role"] = user["role"]
-    return jsonify(authenticated=True, name=user["full_name"], email=user["email"], role=user["role"])
+    return jsonify(authenticated=True, name=user["full_name"], email=user["email"],
+                   school=user["school"], role=user["role"])
 
 
 def _voucher(db, code, subtotal, package_name, phase):
@@ -1171,16 +1177,17 @@ def _voucher(db, code, subtotal, package_name, phase):
         if used >= row["usage_limit"]:
             return code, 0, "Kuota kode voucher ini sudah terpakai semua.", False
     if row["referral_type"] == "school":
-        custom_referral = db.execute("""SELECT price FROM school_referral_prices
+        custom_referral = db.execute("""SELECT price,active FROM school_referral_prices
             WHERE school=? COLLATE NOCASE AND phase=? AND package=?""",
             (school_code["school"] if school_code else "", phase, package_name)).fetchone()
-        if custom_referral:
+        custom_price_active = bool(custom_referral and custom_referral["active"])
+        if custom_price_active:
             referral_price = custom_referral["price"]
         else:
             referral = db.execute("""SELECT price FROM ticket_phase_referral_prices
                 WHERE referral_type='school' AND phase=? AND package=?""", (phase, package_name)).fetchone()
             referral_price = referral["price"] if referral else 0
-        if referral_price < 0 or (not custom_referral and referral_price <= 0) or referral_price > subtotal:
+        if referral_price < 0 or (not custom_price_active and referral_price <= 0) or referral_price > subtotal:
             return code, 0, "Kode referral sekolah tidak tersedia untuk paket pada fase ini.", False
         return code, subtotal - referral_price, "Kode referral sekolah berhasil dipakai.", True
 

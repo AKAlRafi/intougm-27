@@ -71,7 +71,7 @@
     const search = String(searchValue || "").trim();
     const exactMatch = schoolOptions.find((school) => school.toLocaleLowerCase("id") === search.toLocaleLowerCase("id"));
     if (exactMatch) return exactMatch;
-    if (search) throw new Error("Sekolah tidak ditemukan di daftar. Tulis nama sekolahmu pada kolom di bawahnya.");
+    if (search) return search;
     throw new Error("Pilih sekolah atau tulis nama sekolahmu pada kolom yang tersedia.");
   }
 
@@ -328,7 +328,7 @@
     window.setButtonLoading(submitButton, true, "Memproses pendaftaran...");
     try {
       const payload = formData(form);
-      payload.school = resolveSchool(form.elements.school_search.value, form.elements.school_other.value);
+      payload.school = resolveSchool(form.elements.school_search.value, "");
       const result = await api("/api/register", payload);
       await window.uiFeedback.flashButton(submitButton, "Berhasil!", 300);
       message(status, result.message, "success");
@@ -414,13 +414,6 @@
               required
               maxlength="120"
             />
-          </label>
-          <label>
-            Asal sekolah
-            <input name="school-search-${n}" list="school-options" maxlength="140" placeholder="Ketik untuk mencari sekolah..." />
-          </label>
-          <label>Sekolah tidak ada di daftar?
-            <input name="school-other-${n}" maxlength="140" placeholder="Tulis nama sekolahmu di sini jika tidak ada di list" />
           </label>
           <label>
               Alamat email peserta
@@ -530,14 +523,17 @@
   });
 
   let buyerEmail = "";
+  let buyerSchool = "";
   async function hydrateBuyerEmail() {
-    // Read the authenticated buyer's email; server continues to enforce this on order creation.
+    // Read the buyer's account details; the checkout uses the account school for all tickets.
     try {
       const response = await fetch("/api/auth/me", { credentials: "same-origin" });
       const data = await response.json();
       buyerEmail = data.email || "";
+      buyerSchool = data.school || "";
     } catch (_) {
       buyerEmail = "";
+      buyerSchool = "";
     }
   }
   function renderQrisOrder(result) {
@@ -586,10 +582,7 @@
       const n = index + 1;
       return {
         full_name: document.querySelector(`[name="name-${n}"]`).value.trim(),
-        school: resolveSchool(
-          document.querySelector(`[name="school-search-${n}"]`).value,
-          document.querySelector(`[name="school-other-${n}"]`).value,
-        ),
+        school: buyerSchool,
         email: n === 1 ? buyerEmail : document.querySelector(`[name="email-${n}"]`).value.trim(),
         phone: document.querySelector(`[name="phone-${n}"]`).value.trim(),
       };

@@ -53,7 +53,7 @@
     <section class="panel dev-panel dev-record-panel">
       <div class="panel-heading">
         <div><p class="eyebrow">{{ selected_table|upper }}</p><h2>{{ table_title }}</h2></div>
-        <span class="target-badge">{% if selected_table == 'school_referrals' %}{{ result_count }} sekolah{% elif selected_table == 'school_referral_prices' %}{{ result_count }} harga khusus{% else %}Maks. 200 baris terbaru{% endif %}</span>
+        <span class="target-badge">{% if selected_table == 'school_referrals' %}{{ result_count }} sekolah · A–Z{% elif selected_table == 'school_referral_prices' %}{{ result_count }} harga khusus · A–Z{% else %}Maks. 200 baris · ID naik{% endif %}</span>
       </div>
       {% if selected_table == 'users' %}
         <p class="dev-help">Ubah role akun di editor baris. Reset kata sandi berlaku langsung dan tidak memerlukan verifikasi email ulang. Kata sandi disimpan sebagai hash Argon2id, tidak pernah ditampilkan.</p>
@@ -74,7 +74,7 @@
         </label>
       {% endif %}
       {% if selected_table == 'school_referral_prices' %}
-        <p class="dev-help">Atur harga akhir per kode sekolah, fase penjualan, dan paket. Harga yang disimpan di sini menggantikan harga referral sekolah standar untuk kombinasi tersebut. Jika belum diatur, harga standar tetap digunakan. Nilai harga adalah total untuk satu paket.</p>
+        <p class="dev-help">Atur harga akhir per kode sekolah, fase penjualan, dan paket. Harga nonaktif atau belum diatur akan kembali memakai harga referral standar. Nilai harga adalah total untuk satu paket.</p>
         <form class="dev-code-form" method="post" action="{{ url_for('developer_add_school_referral_price') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
           <strong>Atur harga khusus referral sekolah</strong>
@@ -89,6 +89,9 @@
           </label>
           <label>Harga akhir paket (Rp)
             <input name="price" type="number" min="0" max="100000000" step="1" required placeholder="Contoh: 1000" />
+          </label>
+          <label>Status harga khusus
+            <select name="active"><option value="1">Aktif</option><option value="0">Nonaktif · pakai harga standar</option></select>
           </label>
           <button class="review-button approve" type="submit">Simpan harga</button>
         </form>

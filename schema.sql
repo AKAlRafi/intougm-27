@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS school_referral_prices (
   phase TEXT NOT NULL,
   package TEXT NOT NULL,
   price INTEGER NOT NULL CHECK(price >= 0),
+  active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
   UNIQUE(school,phase,package)
 );
 

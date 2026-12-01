@@ -145,6 +145,7 @@ DEV_EDITABLE_COLUMNS = {
     "school_referral_prices": {
         "school": ("text", 140), "phase": ("select", PACKAGE_PHASES),
         "package": ("select", tuple(PACKAGES)), "price": ("integer", (0, 100_000_000)),
+        "active": ("select", ("0", "1")),
     },
     "ba_referral_codes": {
         "code": ("code", 20), "active": ("select", ("0", "1")),
@@ -301,13 +302,18 @@ def developer_dashboard():
         display_columns = [name for name in table_columns if name not in {
             "password_hash", "verify_token_hash", "verify_expires_at", "midtrans_token", "evidence",
         }]
-        if selected_table in {"school_referrals", "school_referral_prices"}:
+        if selected_table == "school_referrals":
             rows = db.execute(
-                f'SELECT rowid AS "__dev_rowid__", * FROM "{selected_table}" ORDER BY rowid DESC'
+                'SELECT rowid AS "__dev_rowid__", * FROM school_referrals ORDER BY school COLLATE NOCASE ASC'
+            ).fetchall()
+        elif selected_table == "school_referral_prices":
+            rows = db.execute(
+                'SELECT rowid AS "__dev_rowid__", * FROM school_referral_prices '
+                'ORDER BY school COLLATE NOCASE ASC, phase ASC, package ASC'
             ).fetchall()
         else:
             rows = db.execute(
-                f'SELECT rowid AS "__dev_rowid__", * FROM "{selected_table}" ORDER BY rowid DESC LIMIT 200'
+                f'SELECT rowid AS "__dev_rowid__", * FROM "{selected_table}" ORDER BY rowid ASC LIMIT 200'
             ).fetchall()
         ba_accounts = db.execute(
             "SELECT id,full_name,email FROM users WHERE role='ba' ORDER BY full_name COLLATE NOCASE"
@@ -613,6 +619,7 @@ def developer_add_school_referral_price():
         phase = request.form.get("phase", "").strip()
         package_name = request.form.get("package", "").strip()
         price = _dev_database_value("school_referral_prices", "price", request.form.get("price", ""))
+        active = _dev_database_value("school_referral_prices", "active", request.form.get("active", "1"))
         if not school or len(school) > 140:
             raise ValueError("Pilih sekolah yang terdaftar.")
         if phase not in PACKAGE_PHASES or package_name not in PACKAGES:
@@ -622,9 +629,10 @@ def developer_add_school_referral_price():
         return redirect(url_for("developer_dashboard", table="school_referral_prices"))
     db = _dashboard_db()
     try:
-        db.execute("""INSERT INTO school_referral_prices(school,phase,package,price)
-            VALUES(?,?,?,?) ON CONFLICT(school,phase,package) DO UPDATE SET price=excluded.price""",
-            (school, phase, package_name, price))
+        db.execute("""INSERT INTO school_referral_prices(school,phase,package,price,active)
+            VALUES(?,?,?,?,?) ON CONFLICT(school,phase,package) DO UPDATE SET
+            price=excluded.price,active=excluded.active""",
+            (school, phase, package_name, price, active))
         db.commit()
     except sqlite3.IntegrityError:
         db.rollback()
