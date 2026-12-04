@@ -85,7 +85,7 @@
             <select name="phase" required>{% for phase in ['Early Bird','Presale','Normal','Flashsale','Sosialisasi'] %}<option value="{{ phase }}">{{ phase }}</option>{% endfor %}</select>
           </label>
           <label>Paket
-            <select name="package" required>{% for package in ['Single','Child-Free/Duo','Keluarga Berencana/Trio','Keluarga Besar/Circle'] %}<option value="{{ package }}">{{ package }}</option>{% endfor %}</select>
+            <select name="package" required>{% for package in ['Single','Duo','Trio','Circle'] %}<option value="{{ package }}">{{ package }}</option>{% endfor %}</select>
           </label>
           <label>Harga akhir paket (Rp)
             <input name="price" type="number" min="0" max="100000000" step="1" required placeholder="Contoh: 1000" />

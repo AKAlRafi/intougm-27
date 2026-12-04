@@ -13,6 +13,14 @@
     if (discount) discount.textContent = `${data.discount_percent}%`;
     const approved = document.querySelector("[data-approved-missions]");
     if (approved) approved.textContent = String(data.approved_missions);
+    const questCount = document.querySelector(".quest-count");
+    if (questCount) {
+      const visibleMissions = [...document.querySelectorAll(".mission-item")];
+      const visibleApproved = visibleMissions.filter((item) =>
+        item.querySelector(".mission-status")?.classList.contains("approved"),
+      ).length;
+      questCount.textContent = `${visibleApproved}/${visibleMissions.length} disetujui`;
+    }
     document.querySelectorAll(".ba-stage-breakdown [data-stage]").forEach((row) => {
       const state = data.stages?.[row.dataset.stage];
       if (!state) return;
@@ -26,6 +34,50 @@
       const stageContribution = row.querySelector("[data-stage-contribution]");
       if (stageCount) stageCount.textContent = `${count}/${total} misi disetujui`;
       if (stageContribution) stageContribution.textContent = `+${contribution}% progres · +${Math.floor(contribution / 2)}% diskon`;
+    });
+
+    const ticketProgress = Math.max(0, Math.min(100, Number(data.free_ticket_progress) || 0));
+    const ticketTrack = document.querySelector(".ba-ticket-track");
+    if (ticketTrack) {
+      ticketTrack.setAttribute("aria-valuenow", String(ticketProgress));
+      const fill = ticketTrack.querySelector(".progress-fill");
+      if (fill) fill.style.width = `${ticketProgress}%`;
+    }
+    const ticketBadge = document.querySelector("[data-free-ticket-progress]");
+    if (ticketBadge) ticketBadge.textContent = `${ticketProgress}%`;
+    const ticketCaption = document.querySelector("[data-free-ticket-caption]");
+    if (ticketCaption) {
+      ticketCaption.textContent = ticketProgress >= 100
+        ? "Semua Stage selesai. Tiket gratis berhasil dibuka."
+        : ticketProgress >= 66
+          ? "Stage 1 dan Stage 2 selesai. Selesaikan semua misi Stage 3 sebelum tenggat untuk membuka tiket gratis."
+          : ticketProgress >= 33
+            ? "Stage 1 selesai. Selesaikan semua misi Stage 2 sebelum tenggat untuk melanjutkan progres tiket gratis."
+            : "Selesaikan semua misi Stage 1 sebelum tenggat untuk membuka progres tiket gratis sebesar 33%.";
+    }
+
+    document.querySelectorAll("[data-auto-referral-stage]").forEach((mission) => {
+      const stage = mission.dataset.autoReferralStage;
+      const count = Math.max(0, Number(data.referral_counts?.[stage]) || 0);
+      const target = Math.max(0, Number(data.referral_targets?.[stage]) || 0);
+      const progress = target ? Math.min(100, Math.floor(count * 100 / target)) : 0;
+      const completed = target > 0 && count >= target;
+      const countLabel = mission.querySelector("[data-referral-count]");
+      const targetLabel = mission.querySelector("[data-referral-target]");
+      const track = mission.querySelector(".mission-referral-track");
+      if (countLabel) countLabel.textContent = String(count);
+      if (targetLabel) targetLabel.textContent = String(target);
+      if (track) {
+        track.setAttribute("aria-valuenow", String(progress));
+        const fill = track.querySelector(".progress-fill");
+        if (fill) fill.style.width = `${progress}%`;
+      }
+      const card = mission.closest(".mission-item");
+      const status = card?.querySelector(".mission-status");
+      if (status) {
+        status.className = `mission-status ${completed ? "approved" : "pending"}`;
+        status.textContent = completed ? "Selesai otomatis" : "Menunggu pembayaran via kode BA";
+      }
     });
   };
 

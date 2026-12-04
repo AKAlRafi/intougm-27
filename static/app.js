@@ -5,8 +5,8 @@
     if (navigation?.type === "reload") window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  const sizes = { Single: 1, "Child-Free/Duo": 2, "Keluarga Berencana/Trio": 3, "Keluarga Besar/Circle": 5 };
-  let prices = { Single: 50000, "Child-Free/Duo": 80000, "Keluarga Berencana/Trio": 145000, "Keluarga Besar/Circle": 225000 };
+  const sizes = { Single: 1, Duo: 2, Trio: 3, Circle: 5 };
+  let prices = { Single: 50000, Duo: 80000, Trio: 145000, Circle: 225000 };
   try {
     prices = { ...prices, ...JSON.parse(document.body.dataset.packagePrices || "{}") };
   } catch (_error) {

@@ -736,6 +736,20 @@ def _render_ba_dashboard(ba_id, admin_view):
             if stage == "Stage 3" and (not mission_progress["stage3_allowed"] or not stage_start or now < stage_start):
                 continue
             mission = dict(row)
+            mission["auto_tracked"] = mission["mission_key"] in mission_progress["referral_mission_stages"]
+            if mission["auto_tracked"]:
+                mission["referral_count"] = mission_progress["referral_counts"].get(stage, 0)
+                mission["referral_target"] = mission_progress["referral_targets"][stage]
+                mission["referral_progress"] = min(
+                    100, mission["referral_count"] * 100 // mission["referral_target"]
+                )
+                mission["auto_completed"] = mission["referral_count"] >= mission["referral_target"]
+                mission["status"] = "APPROVED" if mission["auto_completed"] else None
+                mission["reviewed_at"] = (
+                    mission_progress["referral_first_paid_at"].get(stage)
+                    if mission["auto_completed"] else None
+                )
+                mission["can_submit"] = False
             mission["late_approval"] = False
             if (mission["stage"] in {"Stage 1", "Stage 2", "Stage 3"} and
                     mission["status"] == "APPROVED" and
@@ -783,6 +797,10 @@ def _render_ba_dashboard(ba_id, admin_view):
         discount_percent=discount_percent, approved_quests=approved_quests,
         total_quests=total_quests,
         progress_fill=progress_fill, stage_milestones=stage_milestones,
+        free_ticket_progress=mission_progress["free_ticket_progress"],
+        free_ticket_stage1_complete=mission_progress["stage1_complete_by_deadline"],
+        free_ticket_stage2_complete=mission_progress["stage2_complete_by_deadline"],
+        free_ticket_stage3_complete=mission_progress["stage3_complete_by_deadline"],
         stage1_locked=mission_progress["stage1_locked"],
         stage2_deadline_missed=mission_progress["stage2_deadline_missed"],
         per_quest_discount=(50 / total_quests if total_quests else 0),
@@ -809,6 +827,9 @@ def ba_discount_progress_status():
         approved_missions=mission_progress["approved"],
         mission_total=mission_progress["total"],
         stages=mission_progress["stages"],
+        free_ticket_progress=mission_progress["free_ticket_progress"],
+        referral_counts=mission_progress["referral_counts"],
+        referral_targets=mission_progress["referral_targets"],
         stage1_locked=mission_progress["stage1_locked"],
     )
 
@@ -1033,6 +1054,9 @@ def review_ba_mission(submission_id):
                                        "approved_missions": mission_progress["approved"],
                                        "mission_total": mission_progress["total"],
                                        "stages": mission_progress["stages"],
+                                       "free_ticket_progress": mission_progress["free_ticket_progress"],
+                                       "referral_counts": mission_progress["referral_counts"],
+                                       "referral_targets": mission_progress["referral_targets"],
                                        "stage1_locked": mission_progress["stage1_locked"],
                                    })
 

@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dashboard Brand Ambassador</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261129-ba-stage1-gate2') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261204-ba-ticket-progress1') }}" />
 </head>
 
 <body class="dashboard-page">
@@ -59,6 +59,24 @@
         </ul>
         <p class="fine-print">Track bertambah maksimal 30% dari Stage 1, 30% dari Stage 2, dan 40% dari Stage 3. Progres bertambah proporsional sesuai misi yang disetujui admin. Semua misi Stage 1 harus disetujui sebelum tenggat agar Stage 2 dan Stage 3 terbuka; pada 100% progres, diskon mencapai 100%.</p>
       </article>
+      <article class="panel free-ticket-panel">
+        <div class="panel-heading"><div><p class="eyebrow">PROGRES MENUJU TIKET GRATIS</p>
+          <h2>Selesaikan Stage untuk membuka tiket gratis</h2></div>
+          <span class="target-badge" data-free-ticket-progress>{{ free_ticket_progress }}%</span>
+        </div>
+        <div class="progress-track ba-ticket-track" role="progressbar"
+          aria-label="Progres menuju tiket gratis" aria-valuenow="{{ free_ticket_progress }}"
+          aria-valuemin="0" aria-valuemax="100">
+          <span class="progress-fill" style="width: {{ free_ticket_progress }}%"></span>
+        </div>
+        <p class="mission-help" data-free-ticket-caption>
+          {% if free_ticket_progress >= 100 %}Semua Stage selesai. Tiket gratis berhasil dibuka.
+          {% elif free_ticket_progress >= 66 %}Stage 1 dan Stage 2 selesai. Selesaikan semua misi Stage 3 sebelum tenggat untuk membuka tiket gratis.
+          {% elif free_ticket_progress >= 33 %}Stage 1 selesai. Selesaikan semua misi Stage 2 sebelum tenggat untuk melanjutkan progres tiket gratis.
+          {% else %}Selesaikan semua misi Stage 1 sebelum tenggat untuk membuka progres tiket gratis sebesar 33%.{% endif %}
+        </p>
+        <p class="fine-print">Progres tiket gratis: 33% setelah Stage 1, 66% setelah Stage 2, dan 100% setelah seluruh Stage selesai. Tidak lagi dihitung dari target 10 pembeli.</p>
+      </article>
       <article class="panel referral-panel">
         {% if code %}<p class="eyebrow">KODE PROMOSI PRIBADI</p>
         <h2>Bagikan kode ajakanmu</h2>
@@ -95,11 +113,11 @@
           </div><span class="quest-count">{{ missions|selectattr('status','equalto','APPROVED')|list|length }}/{{
             missions|length }} disetujui</span>
         </div>
-        <p class="mission-help">Misi Stage 1 sudah tersedia. Stage selanjutnya muncul saat jadwalnya dimulai. Baca panduan quest, lalu unggah screenshot bukti. Untuk misi video, sertakan tautan publikasi. Setiap misi yang disetujui admin menambah diskon {{ '{:g}'.format(per_quest_discount) }}%.</p>
+        <p class="mission-help">Stage selanjutnya muncul saat jadwalnya dimulai. Misi ajak teman terdeteksi otomatis dari pembayaran yang berhasil memakai kode BA; tidak perlu unggah bukti. Misi lainnya perlu bukti dan persetujuan admin. Setiap misi yang selesai tepat waktu menambah diskon {{ '{:g}'.format(per_quest_discount) }}%.</p>
         <div class="quest-list">{% for mission in missions %}
           <article class="mission-item">
             <div class="mission-top"><span class="mission-stage">{{ mission.stage }}</span><span
-                class="mission-status {{ (mission.status or 'NONE')|lower }}">{% if mission.status == 'APPROVED'
+                class="mission-status {{ (mission.status or 'NONE')|lower }}">{% if mission.auto_tracked and mission.auto_completed %}Selesai otomatis{% elif mission.auto_tracked %}Menunggu pembayaran via kode BA{% elif mission.status == 'APPROVED'
                 %}Disetujui{% elif mission.status == 'PENDING' %}Menunggu pemeriksaan{% elif mission.status ==
                 'REJECTED' %}Perlu diperbaiki{% else %}Belum mengirim bukti{% endif %}</span></div>
             <h3>{{ mission.title }}</h3>
@@ -107,6 +125,14 @@
             <details class="mission-guideline"><summary>Baca panduan quest</summary><p>{{ mission.description }}</p>
               {% if mission.resource_url %}<a href="{{ mission.resource_url }}" target="_blank" rel="noopener noreferrer">Buka materi {{ mission.stage }} ↗</a>{% endif %}
             </details>
+            {% if mission.auto_tracked %}<div class="mission-auto-progress" data-auto-referral-stage="{{ mission.stage }}">
+              <div class="progress-track mission-referral-track" role="progressbar"
+                aria-label="Misi ajak teman {{ mission.stage }}"
+                aria-valuenow="{{ mission.referral_progress }}" aria-valuemin="0" aria-valuemax="100">
+                <span class="progress-fill" style="width: {{ mission.referral_progress }}%"></span>
+              </div>
+              <p class="fine-print"><strong data-referral-count>{{ mission.referral_count }}</strong>/<span data-referral-target>{{ mission.referral_target }}</span> pembeli berbeda sudah lunas memakai kode BA pada {{ mission.stage }}. Misi selesai otomatis saat target tercapai; tidak perlu unggah bukti.</p>
+            </div>{% endif %}
             {% if mission.submission_id %}<a class="evidence-link"
               href="{{ url_for('serve_ba_mission_evidence', submission_id=mission.submission_id) }}" target="_blank"
               rel="noreferrer">Lihat bukti yang dikirim ↗</a>{% if mission.evidence_link %}<a class="evidence-link" href="{{ mission.evidence_link }}" target="_blank" rel="noopener noreferrer">Buka tautan publikasi ↗</a>{% endif %}{% if admin_view %}<a
@@ -116,7 +142,8 @@
                 alt="Bukti misi {{ mission.title }} dari {{ name }}" loading="lazy" decoding="async" /></a>{% endif %}{% endif %}
             {% if mission.review_note %}<p class="review-note"><b>Catatan admin:</b> {{ mission.review_note }}</p>{%
             endif %}
-            {% if admin_view %}
+            {% if mission.auto_tracked %}<p class="fine-print">Status misi berasal dari pesanan lunas yang tercatat pada Stage ini; pemeriksaan bukti oleh admin tidak diperlukan.</p>
+            {% elif admin_view %}
             {% if mission.status == 'PENDING' %}<form class="review-form"
               action="{{ url_for('review_ba_mission', submission_id=mission.submission_id) }}" method="post"><input
                 type="hidden" name="csrf_token" value="{{ csrf_token }}" /><label>Catatan untuk Brand Ambassador
@@ -173,7 +200,7 @@
       finally { window.setButtonLoading(button, false); }
     }));
   </script>
-  <script src="{{ url_for('static', filename='dashboard_missions.js', v='20261129-ba-single-track1') }}" defer></script>
+  <script src="{{ url_for('static', filename='dashboard_missions.js', v='20261204-ba-ticket-progress1') }}" defer></script>
 </body>
 
 </html>

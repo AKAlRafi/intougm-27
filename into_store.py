@@ -28,36 +28,42 @@ from werkzeug.security import check_password_hash
 store = Blueprint("store", __name__)
 PACKAGES = {
     "Single": {"size": 1, "price": 50000},
-    "Child-Free/Duo": {"size": 2, "price": 80000},
-    "Keluarga Berencana/Trio": {"size": 3, "price": 145000},
-    "Keluarga Besar/Circle": {"size": 5, "price": 225000},
+    "Duo": {"size": 2, "price": 80000},
+    "Trio": {"size": 3, "price": 145000},
+    "Circle": {"size": 5, "price": 225000},
 }
 LEGACY_PACKAGE_ALIASES = {
-    "Dewekan": "Single", "Betigo": "Keluarga Berencana/Trio", "Belimo": "Keluarga Besar/Circle"
+    # Keep older links and saved client requests working after the label cleanup.
+    "Dewekan": "Single",
+    "Child-Free/Duo": "Duo",
+    "Keluarga Berencana/Trio": "Trio",
+    "Betigo": "Trio",
+    "Keluarga Besar/Circle": "Circle",
+    "Belimo": "Circle",
 }
 PACKAGE_PHASES = ("Early Bird", "Presale", "Normal", "Flashsale", "Sosialisasi")
 PHASE_DEFAULT_PRICES = {
-    "Early Bird": {"Single": 38000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 108000, "Keluarga Besar/Circle": 0},
-    "Presale": {"Single": 45000, "Child-Free/Duo": 80000, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
-    "Normal": {"Single": 50000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 145000, "Keluarga Besar/Circle": 225000},
+    "Early Bird": {"Single": 38000, "Duo": 0, "Trio": 108000, "Circle": 0},
+    "Presale": {"Single": 45000, "Duo": 80000, "Trio": 0, "Circle": 0},
+    "Normal": {"Single": 50000, "Duo": 0, "Trio": 145000, "Circle": 225000},
     # The fixed price sheet marks Flashsale prices as adaptive; admin must set them.
-    "Flashsale": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
-    "Sosialisasi": {"Single": 38000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 105000, "Keluarga Besar/Circle": 0},
+    "Flashsale": {"Single": 0, "Duo": 0, "Trio": 0, "Circle": 0},
+    "Sosialisasi": {"Single": 38000, "Duo": 0, "Trio": 105000, "Circle": 0},
 }
 REFERRAL_DEFAULT_PRICES = {
     "school": {
-        "Early Bird": {"Single": 36000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 105000, "Keluarga Besar/Circle": 0},
-        "Presale": {"Single": 40000, "Child-Free/Duo": 75000, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
-        "Normal": {"Single": 45000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 130000, "Keluarga Besar/Circle": 205000},
-        "Flashsale": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
-        "Sosialisasi": {"Single": 38000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 105000, "Keluarga Besar/Circle": 0},
+        "Early Bird": {"Single": 36000, "Duo": 0, "Trio": 105000, "Circle": 0},
+        "Presale": {"Single": 40000, "Duo": 75000, "Trio": 0, "Circle": 0},
+        "Normal": {"Single": 45000, "Duo": 0, "Trio": 130000, "Circle": 205000},
+        "Flashsale": {"Single": 0, "Duo": 0, "Trio": 0, "Circle": 0},
+        "Sosialisasi": {"Single": 38000, "Duo": 0, "Trio": 105000, "Circle": 0},
     },
     "ba": {
-        "Early Bird": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
-        "Presale": {"Single": 40000, "Child-Free/Duo": 75000, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
-        "Normal": {"Single": 45000, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 130000, "Keluarga Besar/Circle": 205000},
-        "Flashsale": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
-        "Sosialisasi": {"Single": 0, "Child-Free/Duo": 0, "Keluarga Berencana/Trio": 0, "Keluarga Besar/Circle": 0},
+        "Early Bird": {"Single": 0, "Duo": 0, "Trio": 0, "Circle": 0},
+        "Presale": {"Single": 40000, "Duo": 75000, "Trio": 0, "Circle": 0},
+        "Normal": {"Single": 45000, "Duo": 0, "Trio": 130000, "Circle": 205000},
+        "Flashsale": {"Single": 0, "Duo": 0, "Trio": 0, "Circle": 0},
+        "Sosialisasi": {"Single": 0, "Duo": 0, "Trio": 0, "Circle": 0},
     },
 }
 JAKARTA = ZoneInfo("Asia/Jakarta")
@@ -357,6 +363,37 @@ def init_store(app):
                 db.execute("""INSERT OR IGNORE INTO voucher_discount_settings
                     (referral_type,package,discount_amount) VALUES(?,?,NULL)""",
                     (referral_type, package_name))
+        package_label_migration = db.execute(
+            "SELECT 1 FROM app_migrations WHERE name='normalize_package_labels_v1'"
+        ).fetchone()
+        if not package_label_migration:
+            # Move saved configuration and historical order labels to the new names.
+            for old_name, new_name in LEGACY_PACKAGE_ALIASES.items():
+                if old_name in PACKAGES:
+                    continue
+                db.execute("""INSERT OR REPLACE INTO ticket_phase_prices
+                    (phase,package,price,starts_at,ends_at)
+                    SELECT phase,?,price,starts_at,ends_at FROM ticket_phase_prices WHERE package=?""",
+                    (new_name, old_name))
+                db.execute("""INSERT OR REPLACE INTO ticket_phase_referral_prices
+                    (referral_type,phase,package,price)
+                    SELECT referral_type,phase,?,price FROM ticket_phase_referral_prices WHERE package=?""",
+                    (new_name, old_name))
+                db.execute("""INSERT OR REPLACE INTO voucher_discount_settings
+                    (referral_type,package,discount_amount)
+                    SELECT referral_type,?,discount_amount FROM voucher_discount_settings WHERE package=?""",
+                    (new_name, old_name))
+                db.execute("""INSERT OR IGNORE INTO school_referral_prices
+                    (school,phase,package,price,active)
+                    SELECT school,phase,?,price,active FROM school_referral_prices WHERE package=?""",
+                    (new_name, old_name))
+                db.execute("DELETE FROM ticket_phase_prices WHERE package=?", (old_name,))
+                db.execute("DELETE FROM ticket_phase_referral_prices WHERE package=?", (old_name,))
+                db.execute("DELETE FROM voucher_discount_settings WHERE package=?", (old_name,))
+                db.execute("DELETE FROM school_referral_prices WHERE package=?", (old_name,))
+                db.execute("UPDATE orders SET package=? WHERE package=?", (new_name, old_name))
+            db.execute("INSERT INTO app_migrations(name,applied_at) VALUES(?,?)",
+                       ("normalize_package_labels_v1", datetime.now(timezone.utc).isoformat()))
         participant_columns = {row[1] for row in db.execute("PRAGMA table_info(order_participants)")}
         if "email_sent_at" not in participant_columns:
             db.execute("ALTER TABLE order_participants ADD COLUMN email_sent_at TEXT")
@@ -446,6 +483,26 @@ def init_store(app):
                     is_active=1""", mission)
             db.execute("INSERT INTO app_migrations(name,applied_at) VALUES('ba_stage_missions_v1',?)",
                        (datetime.now(timezone.utc).isoformat(),))
+        auto_referral_migration = db.execute(
+            "SELECT 1 FROM app_migrations WHERE name='ba_referral_missions_auto_v1'"
+        ).fetchone()
+        if not auto_referral_migration:
+            auto_referral_description = (
+                "Ajak sebanyak mungkin teman mendaftar paket InTO menggunakan kode referral BA-mu. "
+                "Sistem otomatis menghitung teman yang memakai kode BA dan menyelesaikan pembayaran "
+                "selama Stage ini; bukti tidak perlu diunggah. Target misi adalah 3 pembeli lunas pada "
+                "Stage 1 dan Stage 2, serta 4 pembeli lunas pada Stage 3. Progres menuju tiket gratis dihitung dari penyelesaian "
+                "semua misi per Stage, bukan dari target 10 pembeli."
+            )
+            for mission_key in ("stage-1-quest-1", "stage-2-quest-1", "stage-3-quest-1"):
+                db.execute(
+                    "UPDATE ba_missions SET description=?,link_required=0 WHERE mission_key=?",
+                    (auto_referral_description, mission_key),
+                )
+            db.execute(
+                "INSERT INTO app_migrations(name,applied_at) VALUES('ba_referral_missions_auto_v1',?)",
+                (datetime.now(timezone.utc).isoformat(),),
+            )
         order_columns = {row[1] for row in db.execute("PRAGMA table_info(orders)")}
         if "sheets_synced_at" not in order_columns:
             db.execute("ALTER TABLE orders ADD COLUMN sheets_synced_at TEXT")
@@ -1198,10 +1255,16 @@ def _voucher(db, code, subtotal, package_name, phase):
 def ba_mission_progress(db, ba_user_id, *, now=None):
     """Calculate eligible mission progress and sequential stage deadline gates."""
     stage_weights = {"Stage 1": 30, "Stage 2": 30, "Stage 3": 40}
-    rows = db.execute("""SELECT m.stage,s.status,s.reviewed_at
+    auto_referral_missions = {
+        "stage-1-quest-1": "Stage 1",
+        "stage-2-quest-1": "Stage 2",
+        "stage-3-quest-1": "Stage 3",
+    }
+    referral_targets = {"Stage 1": 3, "Stage 2": 3, "Stage 3": 4}
+    rows = [dict(row) for row in db.execute("""SELECT m.mission_key,m.stage,s.status,s.reviewed_at
         FROM ba_missions m LEFT JOIN ba_mission_submissions s
           ON s.mission_key=m.mission_key AND s.ba_user_id=?
-        WHERE m.is_active=1""", (ba_user_id,)).fetchall()
+        WHERE m.is_active=1""", (ba_user_id,)).fetchall()]
     settings = {row["stage"]: row for row in db.execute(
         "SELECT stage,start_at,end_at FROM ba_stage_settings").fetchall()}
     now = now or datetime.now(timezone.utc)
@@ -1229,6 +1292,35 @@ def ba_mission_progress(db, ba_user_id, *, now=None):
             stage_starts[stage] = None
             stage_deadlines[stage] = None
 
+    # Count distinct paying customers by the timestamp their order became PAID.
+    # Old/inactive BA codes remain attributable to the BA who owned them.
+    referral_buyers = {stage: set() for stage in stage_weights}
+    first_referral_paid_at = {}
+    referral_orders = db.execute("""SELECT o.user_id,o.paid_at
+        FROM orders o JOIN ba_referral_codes c ON c.code=o.voucher_code
+        WHERE c.ba_user_id=? AND o.status='PAID' AND o.user_id IS NOT NULL
+          AND o.user_id<>? AND o.paid_at IS NOT NULL""", (ba_user_id, ba_user_id)).fetchall()
+    for referral_order in referral_orders:
+        paid_at = _as_utc_datetime(referral_order["paid_at"])
+        if paid_at == datetime.max.replace(tzinfo=timezone.utc):
+            continue
+        for stage in stage_weights:
+            start, deadline = stage_starts[stage], stage_deadlines[stage]
+            if start and deadline and start <= paid_at <= deadline:
+                referral_buyers[stage].add(referral_order["user_id"])
+                previous = first_referral_paid_at.get(stage)
+                if previous is None or paid_at < _as_utc_datetime(previous):
+                    first_referral_paid_at[stage] = referral_order["paid_at"]
+
+    referral_counts = {stage: len(buyers) for stage, buyers in referral_buyers.items()}
+    # Invitation quests are fulfilled by the configured number of distinct paying
+    # customers in that stage; no evidence upload or admin review is needed.
+    for row in rows:
+        stage = auto_referral_missions.get(row["mission_key"])
+        if stage and referral_counts[stage] >= referral_targets[stage]:
+            row["status"] = "APPROVED"
+            row["reviewed_at"] = first_referral_paid_at.get(stage)
+
     complete_by_deadline = {}
     for stage, missions in stage_rows.items():
         deadline = stage_deadlines[stage]
@@ -1240,6 +1332,7 @@ def ba_mission_progress(db, ba_user_id, *, now=None):
 
     stage1_complete = complete_by_deadline["Stage 1"]
     stage2_complete = stage1_complete and complete_by_deadline["Stage 2"]
+    stage3_complete = stage2_complete and complete_by_deadline["Stage 3"]
     stage1_locked = bool(stage_deadlines["Stage 1"] and now > stage_deadlines["Stage 1"] and not stage1_complete)
     stage2_locked = (not stage1_complete or bool(
         stage_deadlines["Stage 2"] and now > stage_deadlines["Stage 2"] and not complete_by_deadline["Stage 2"]))
@@ -1278,12 +1371,18 @@ def ba_mission_progress(db, ba_user_id, *, now=None):
         "stages": stage_counts,
         "stage1_complete_by_deadline": stage1_complete,
         "stage2_complete_by_deadline": stage2_complete,
+        "stage3_complete_by_deadline": stage3_complete,
         "stage2_allowed": stage1_complete,
         "stage3_allowed": stage2_complete,
         "stage1_locked": stage1_locked,
         "stage2_locked": stage2_locked,
         "stage2_deadline_missed": stage2_deadline_missed,
         "stage3_locked": stage3_locked,
+        "free_ticket_progress": 100 if stage3_complete else 66 if stage2_complete else 33 if stage1_complete else 0,
+        "referral_counts": referral_counts,
+        "referral_targets": referral_targets,
+        "referral_first_paid_at": first_referral_paid_at,
+        "referral_mission_stages": auto_referral_missions,
         "stage_deadlines": stage_deadlines,
         "stage_starts": stage_starts,
     }

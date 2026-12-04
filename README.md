@@ -96,7 +96,7 @@ UPDATE users SET role = 'admin' WHERE email = 'admin@example.org';
 UPDATE users SET role = 'ba' WHERE email = 'ambassador@example.org';
 ```
 
-Admins manage Single, Child-Free/Duo, Keluarga Berencana/Trio, and Keluarga Besar/Circle prices
+Admins manage Single, Duo, Trio, and Circle prices
 for Early Bird, Presale, Normal, Flashsale, and Sosialisasi from `/dashboard-admin`. Prices can be
 switched manually or scheduled by WIB start/end times. Scheduled windows must not overlap; when no
 automatic window is active, the selected manual phase is used as the fallback. Set a phase price to

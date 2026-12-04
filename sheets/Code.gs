@@ -10,7 +10,7 @@ function doPost(e) {
       return savePaidOrder(data, properties);
     }
 
-    const expected = { "Single": 1, "Child-Free/Duo": 2, "Keluarga Berencana/Trio": 3, "Keluarga Besar/Circle": 5 }[data.paket];
+    const expected = { "Single": 1, "Duo": 2, "Trio": 3, "Circle": 5 }[data.paket];
     if (!expected || !Array.isArray(data.peserta) || data.peserta.length !== expected) {
       throw new Error("Jumlah peserta tidak sesuai paket.");
     }
@@ -52,7 +52,7 @@ function savePaidOrder(data, properties) {
     throw new Error("Hanya transaksi PAID yang dapat dicatat.");
   }
   const order = data.order || {};
-  const expected = { "Single": 1, "Child-Free/Duo": 2, "Keluarga Berencana/Trio": 3, "Keluarga Besar/Circle": 5 }[order.package];
+  const expected = { "Single": 1, "Duo": 2, "Trio": 3, "Circle": 5 }[order.package];
   if (
     !order.id ||
     !expected ||

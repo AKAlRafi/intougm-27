@@ -267,6 +267,38 @@ a {
     box-shadow: 0 0 20px rgba(102, 211, 247, .3);
 }
 
+.free-ticket-panel {
+    grid-column: 1 / -1;
+}
+
+.ba-ticket-track {
+    height: 15px;
+    margin-top: 18px;
+    background: rgba(158, 222, 247, .15);
+}
+
+.ba-ticket-track .progress-fill,
+.mission-referral-track .progress-fill {
+    background: linear-gradient(90deg, var(--cyan), #4aa9e8);
+    box-shadow: 0 0 20px rgba(102, 211, 247, .3);
+    transition: width .35s ease;
+}
+
+.mission-auto-progress {
+    display: grid;
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.mission-referral-track {
+    height: 8px;
+    background: rgba(158, 222, 247, .15);
+}
+
+.mission-auto-progress p {
+    margin: 0;
+}
+
 .stage-lock-alert {
     margin: 14px 0;
 }
