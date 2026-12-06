@@ -285,7 +285,7 @@ def init_store(app):
         if "active" not in school_price_columns:
             db.execute("ALTER TABLE school_referral_prices ADD COLUMN active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))")
         for stage_setting in (
-            ("Stage 1", "2026-12-15T00:00:00+07:00", "2026-12-30T23:59:59+07:00"),
+            ("Stage 1", "2026-12-04T00:00:00+07:00", "2026-12-30T23:59:59+07:00"),
             ("Stage 2", "2027-01-01T00:00:00+07:00", "2027-01-09T23:59:59+07:00"),
             ("Stage 3", "2027-01-10T00:00:00+07:00", "2027-01-21T23:59:59+07:00"),
         ):
@@ -429,13 +429,13 @@ def init_store(app):
         missions = [
             ("stage-1-quest-1", "Stage 1", "Ajak teman mendaftar dengan kode BA",
              "Ajak sebanyak mungkin teman mendaftar paket InTO menggunakan kode khusus Brand Ambassador. Setiap teman yang membayar menambah progres Menuju Tiket Gratis. Penilaian berdasarkan jumlah teman yang diajak, bukan target minimum. Simpan bukti pembelian teman untuk dikumpulkan.", 1,
-             "2026-12-15T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "", 0),
+             "2026-12-04T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "", 0),
             ("stage-1-quest-2", "Stage 1", "Sebarkan poster dan konten Early Bird",
              "Sebarkan poster Early Bird, konten/Reels, dan broadcast. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm. Gunakan akun utama yang terbuka dan memiliki foto profil. Sertakan #InTOUGM2027 #EkspedisiKiranaBoreal #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Kirim screenshot bukti dari setiap platform minimal 12 jam setelah dibagikan dan sertakan waktu unggah. Materi tersedia di tautan Drive Stage 1.", 2,
-             "2026-12-16T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 0),
+             "2026-12-04T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 0),
             ("stage-1-quest-3", "Stage 1", "Buat video promosi Early Bird",
              "Buat video maksimal 90 detik. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm, mention akun Instagram dan/atau TikTok tersebut, gunakan akun utama yang terbuka, dan hindari konten SARA, provokatif, pornografi, politik, atau menyesatkan. Minta persetujuan penanggung jawab Stage 1 sebelum publikasi. Cantumkan hashtag #InTOUGM2027 #EkspedisiKiranaBoreal #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Sertakan tautan video dan screenshot dari semua platform; screenshot minimal 12 jam setelah unggah dan menunjukkan waktunya. Materi tersedia di Drive Stage 1.", 3,
-             "2026-12-18T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 1),
+             "2026-12-04T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 1),
             ("stage-2-quest-1", "Stage 2", "Ajak teman mendaftar dengan kode BA",
              "Ajak sebanyak mungkin teman mendaftar paket InTO menggunakan kode khusus Brand Ambassador. Setiap teman yang membayar menambah progres Menuju Tiket Gratis. Penilaian berdasarkan jumlah teman yang diajak, bukan target minimum. Simpan bukti pembelian teman untuk dikumpulkan.", 4,
              "2027-01-01T00:00:00+07:00", "2027-01-09T23:59:59+07:00", "", 0),
@@ -503,6 +503,17 @@ def init_store(app):
                 "INSERT INTO app_migrations(name,applied_at) VALUES('ba_referral_missions_auto_v1',?)",
                 (datetime.now(timezone.utc).isoformat(),),
             )
+        stage1_open_migration = db.execute(
+            "SELECT 1 FROM app_migrations WHERE name='ba_stage1_open_early_v1'"
+        ).fetchone()
+        if not stage1_open_migration:
+            # Open every Stage 1 quest immediately while retaining its existing deadline.
+            stage1_start = "2026-12-04T00:00:00+07:00"
+            db.execute("UPDATE ba_stage_settings SET start_at=? WHERE stage='Stage 1'", (stage1_start,))
+            db.execute("UPDATE ba_missions SET starts_at=? WHERE stage='Stage 1' AND is_active=1",
+                       (stage1_start,))
+            db.execute("INSERT INTO app_migrations(name,applied_at) VALUES(?,?)",
+                       ("ba_stage1_open_early_v1", datetime.now(timezone.utc).isoformat()))
         order_columns = {row[1] for row in db.execute("PRAGMA table_info(orders)")}
         if "sheets_synced_at" not in order_columns:
             db.execute("ALTER TABLE orders ADD COLUMN sheets_synced_at TEXT")
@@ -1823,6 +1834,14 @@ def qris_notification():
                     "VALUES(?,?,?,'UNMATCHED','NO_ELIGIBLE_PENDING_ORDER')",
                     (event_id, amount, now),
                 )
+
+    if was_duplicate:
+        return jsonify(
+            ok=False,
+            status="DUPLICATE_EVENT",
+            order_id=order_id,
+            message="event_id ini sudah pernah diterima. Buat event_id baru untuk notifikasi pembayaran ini.",
+        ), 409
 
     if not order_id:
         return jsonify(ok=True, status="UNMATCHED", message="Notifikasi disimpan untuk pemeriksaan panitia."), 202

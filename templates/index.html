@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap"
       rel="stylesheet"/>
     <link
       rel="stylesheet"
@@ -26,6 +26,7 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='warna.css', v='20261128-ux1') }}"
     />
+    <link rel="stylesheet" href="{{ url_for('static', filename='into-theme.css', v='20261206-25') }}" />
   </head>
   <body
     data-auth-view="{{ auth_view }}"
@@ -44,19 +45,19 @@
       </a>
       <button class="menu-toggle" aria-label="Buka navigasi" aria-expanded="false">☰</button>
       <nav class="nav-links" aria-label="Navigasi utama">
-        <a href="#paket">Paket TO</a>
-        <a href="#perjalanan">Acara</a>
-        <a href="#lokasi">Lokasi</a>
-        {% if user_role == 'ba' %}<a class="nav-dashboard" data-server-rendered href="{{ url_for('dashboard_ba') }}">Dashboard Brand Ambassador</a>{% elif user_role in ('admin', 'dev') %}<a class="nav-dashboard" data-server-rendered href="{{ url_for('dashboard_admin') }}">Dashboard Admin</a>{% endif %}
+        <a href="#paket"><span class="ice-button-text">Paket TO</span></a>
+        <a href="#perjalanan"><span class="ice-button-text">Acara</span></a>
+        <a href="#lokasi"><span class="ice-button-text">Lokasi</span></a>
+        {% if user_role == 'ba' %}<a class="nav-dashboard" data-server-rendered href="{{ url_for('dashboard_ba') }}"><span class="ice-button-text">Dashboard Brand Ambassador</span></a>{% elif user_role in ('admin', 'dev') %}<a class="nav-dashboard" data-server-rendered href="{{ url_for('dashboard_admin') }}"><span class="ice-button-text">Dashboard Admin</span></a>{% endif %}
         <a class="nav-auth" id="nav-auth" href="{{ url_for('store.auth_page', view='login') }}">
-          Masuk
+          <span class="ice-button-text">Masuk</span>
         </a>
         <a
           class="nav-auth nav-register"
           id="nav-register"
           href="{{ url_for('store.auth_page', view='register') }}"
         >
-          Daftar
+          <span class="ice-button-text">Daftar</span>
         </a>
         <button
           class="profile-pill"
@@ -67,11 +68,12 @@
           hidden
         >
           <span class="profile-dot"></span>
-          <b id="nav-profile-name"></b>
-          <span>Keluar</span>
+          <b id="nav-profile-name" class="ice-button-text"></b>
+          <span class="ice-button-text">Keluar</span>
         </button>
       </nav>
     </header>
+    <div class="into-snowfall-container" aria-hidden="true"></div>
     <main>
       {% include "sections/home.html" %}
     </main>
@@ -106,5 +108,25 @@
     {% include "sections/dialogs.html" %}
     <script src="{{ url_for('static', filename='ui-feedback.js', v='20261128-1') }}" defer></script>
     <script src="{{ url_for('static', filename='app.js', v='20261130-schools2') }}" defer></script>
+    <script>
+      (() => {
+        const layer = document.querySelector('.into-snowfall-container');
+        if (!layer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const random = (min, max) => min + Math.random() * (max - min);
+        const makeFlake = (index) => {
+          const flake = document.createElement('span');
+          const icon = index >= 40;
+          flake.className = `snow-particle ${icon ? 'snow-image' : 'snow-soft'}`;
+          const size = icon ? [14, 18, 24, 28][Math.floor(random(0, 4))] : random(4, 10);
+          flake.style.setProperty('--snow-left', `${random(0, 100)}%`);
+          flake.style.setProperty('--snow-size', `${size}px`);
+          flake.style.setProperty('--snow-delay', `${-random(1, 15)}s`);
+          flake.style.setProperty('--snow-duration', `${random(7, 16)}s`);
+          flake.style.setProperty('--snow-sway', `${random(-55, 55)}px`);
+          layer.appendChild(flake);
+        };
+        for (let i = 0; i < 55; i += 1) makeFlake(i);
+      })();
+    </script>
   </body>
 </html>

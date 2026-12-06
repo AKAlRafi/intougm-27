@@ -4,12 +4,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet" />
   <title>Dashboard Admin · InTO UGM 2027</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-pricefix1') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='into-dashboard.css', v='20261206-8') }}" />
 </head>
 
 <body class="dashboard-page">
-  <header class="dash-nav"><a class="dash-brand" href="/">InTO <span>UGM 2027</span></a>
+  <header class="dash-nav"><a class="dash-brand" href="/" aria-label="InTO UGM 2027 beranda"><img src="{{ url_for('static', filename='into-theme/into-wordmark.png') }}" alt="InTO UGM 2027" /></a>
     <nav><a href="/">Beranda</a><a href="/dashboard-admin" aria-current="page">Dashboard Admin</a><a
         href="/dashboard-admin/ba">Daftar Brand Ambassador</a></nav>
   </header>

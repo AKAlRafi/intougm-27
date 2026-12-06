@@ -1,22 +1,32 @@
 <!-- hero -->
 <section class="hero" id="home">
-  <img class="hero-photo" src="{{ url_for('assets', filename='into-ugm-2027-logo.png') }}"
-    alt="Ilustrasi Balairung UGM pada lambang InTO UGM 2027" fetchpriority="high" decoding="async" />
-  <div class="hero-copy">
-    <h1>
-      InTO UGM 2027
-    </h1>
-    <p class="hero-desc">
-      Pijakan awal menjelajahi berbagai ilmu pengetahuan, peluang, dan aspirasi luas dengan semangat Mahapatih Gadjah
-      Mada dalam mengarungi tantangan dan asa untuk mencapai impianmu menjadi calon Gadjah Mada Muda!
-    </p>
-    <div class="hero-actions">
-      <a href="#paket" class="button button-dark">
-        Lihat Paket TO
-      </a>
-      <a href="#tentang" class="button button-dark">
-        Jelajahi InTO
-      </a>
+  <img class="hero-lantern hero-lantern-left" src="{{ url_for('static', filename='into-theme/lantern.png') }}" alt="" aria-hidden="true" />
+  <img class="hero-lantern hero-lantern-right hero-lantern-right-one" src="{{ url_for('static', filename='into-theme/lantern.png') }}" alt="" aria-hidden="true" />
+  <img class="hero-lantern hero-lantern-right hero-lantern-right-two" src="{{ url_for('static', filename='into-theme/lantern.png') }}" alt="" aria-hidden="true" />
+  <img class="hero-branch hero-branch-left" src="{{ url_for('static', filename='into-theme/tree-branch.png') }}" alt="" aria-hidden="true" />
+  <img class="hero-branch hero-branch-right" src="{{ url_for('static', filename='into-theme/tree-branch.png') }}" alt="" aria-hidden="true" />
+  <img class="hero-star hero-star-one" src="{{ url_for('static', filename='into-theme/glitter-star.png') }}" alt="" aria-hidden="true" />
+  <img class="hero-star hero-star-two" src="{{ url_for('static', filename='into-theme/glitter-star.png') }}" alt="" aria-hidden="true" />
+  <img class="hero-star hero-star-three" src="{{ url_for('static', filename='into-theme/glitter-star.png') }}" alt="" aria-hidden="true" />
+  <img class="hero-star hero-star-four" src="{{ url_for('static', filename='into-theme/glitter-star.png') }}" alt="" aria-hidden="true" />
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <h1 class="sr-only">InTO UGM 2027</h1>
+      <img class="hero-wordmark" src="{{ url_for('static', filename='into-theme/into-wordmark.png') }}"
+        alt="" aria-hidden="true" width="1066" height="348" fetchpriority="high" decoding="async" />
+      <p class="hero-desc">
+        Pijakan awal menjelajahi berbagai ilmu pengetahuan, peluang, dan aspirasi luas dengan semangat Mahapatih Gadjah
+        Mada dalam mengarungi tantangan dan asa untuk mencapai impianmu menjadi calon Gadjah Mada Muda!
+      </p>
+      <div class="hero-actions">
+        <a href="#paket" class="button hero-button hero-button-primary"><span class="ice-button-text">Lihat Paket TO</span></a>
+        <a href="#tentang" class="button hero-button hero-button-secondary"><span class="ice-button-text">Jelajahi InTO</span></a>
+      </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="hero-visual-glow"></div>
+      <img class="hero-emblem" src="{{ url_for('assets', filename='into-ugm-2027-logo.png') }}"
+        alt="" width="842" height="640" fetchpriority="high" decoding="async" />
     </div>
   </div>
   <a class="hero-scroll-cue" href="#tentang" aria-label="Gulir ke bagian Tentang InTO UGM">
@@ -26,7 +36,6 @@
     target="_blank" rel="noreferrer">
     Foto: Gunawan Kartapranata · CC BY-SA 3.0
   </a>
-  </div>
 </section>
 
 <!-- about -->
@@ -50,6 +59,11 @@
           <span>↗</span>
         </a>
       </div>
+      <div class="intro-illustration" aria-hidden="true">
+        <img class="intro-ampera" src="{{ url_for('static', filename='into-theme/ampera.png') }}"
+          alt="" width="2023" height="834" loading="lazy" decoding="async" />
+        <img class="intro-lantern" src="{{ url_for('static', filename='into-theme/lantern.png') }}" alt="" loading="lazy" />
+      </div>
     </article>
   </div>
 </section>
@@ -62,51 +76,28 @@
         Rangkaian Kegiatan
       </h2>
       <button class="journey-event-button" id="main-event-open" type="button">
-        Ada Apa di Main Event?
+        <span class="ice-button-text">Ada Apa di Main Event?</span>
         <span aria-hidden="true">↗</span>
       </button>
     </div>
-    <div class="journey-track">
-      <svg class="journey-route" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M125 330 C220 330 275 390 375 390 S525 330 625 330 S780 270 875 320" />
-        <path class="journey-route-mobile" d="M320 0 C320 33.3 680 29.2 680 62.5 C680 104.2 320 145.8 320 187.5 C320 229.2 680 270.8 680 312.5 C680 354.2 320 395.8 320 437.5 C320 470.8 500 483.3 500 500" />
-      </svg>
-      <article class="journey-stop reveal" style="--stop-x:12.5%;--node-y:330px">
-        <div class="journey-art" aria-hidden="true"><i class="bi bi-heart-fill journey-icon-community"></i></div>
-        <div class="journey-copy"><span class="journey-date">16 November 2025</span>
-          <h3>Sowan Panti<br />di Yogyakarta</h3>
-        </div>
-        <span class="journey-node" aria-hidden="true"></span>
-      </article>
-      <article class="journey-stop reveal" style="--stop-x:37.5%;--node-y:390px">
-        <div class="journey-art" aria-hidden="true"><i class="bi bi-house-heart-fill journey-icon-home"></i></div>
-        <div class="journey-copy"><span class="journey-date">28 Desember 2025</span>
-          <h3>IKAGAMASS<br />Balek Kampung</h3>
-        </div>
-        <span class="journey-node" aria-hidden="true"></span>
-      </article>
-      <article class="journey-stop reveal" style="--stop-x:62.5%;--node-y:330px">
-        <div class="journey-art" aria-hidden="true"><i class="bi bi-bus-front-fill journey-icon-roadshow"></i></div>
-        <div class="journey-copy"><span class="journey-date">5–17 Januari 2026</span>
-          <h3>Roadshow SMA di<br />Sumatera Selatan</h3>
-        </div>
-        <span class="journey-node" aria-hidden="true"></span>
-      </article>
-      <article class="journey-stop reveal" style="--stop-x:87.5%;--node-y:320px">
-        <div class="journey-art" aria-hidden="true"><i class="bi bi-calendar2-check-fill journey-icon-event"></i>
-        </div>
-        <div class="journey-copy"><span class="journey-date">25 Januari 2026</span>
-          <h3>Main Event<br />InTO UGM 2026</h3>
-        </div>
-        <span class="journey-node" aria-hidden="true"></span>
-      </article>
+    <div class="journey-winter-art" aria-hidden="true">
+      <img class="journey-snowman" src="{{ url_for('static', filename='into-theme/snowman.png') }}" alt="" width="475" height="367" loading="lazy" decoding="async" />
+      <img class="journey-wheel" src="{{ url_for('static', filename='into-theme/ferris-wheel.png') }}" alt="" width="442" height="457" loading="lazy" decoding="async" />
+      <img class="journey-tent" src="{{ url_for('static', filename='into-theme/circus-tent.png') }}" alt="" width="343" height="378" loading="lazy" decoding="async" />
     </div>
+    <figure class="journey-roadmap">
+      <img src="{{ url_for('static', filename='into-theme/roadmap-2027.png', v='20261206-1') }}"
+        alt="Roadmap InTO UGM 2027: Sowan Panti 14–15 November 2026, Balek Kampung 27 Desember 2026, Roadshow SMA 4–15 Januari 2027, Mentoring Class 15–21 Januari 2027, dan Main Event 23 Januari 2027"
+        width="1516" height="704" loading="lazy" decoding="async" />
+    </figure>
   </div>
 </section>
 
 <!-- packages -->
 <section class="packages section-wrap" id="paket">
   <div class="packages-head">
+    <h2>Paket TO</h2>
+    <p>Pilih paket belajar yang paling pas untuk persiapanmu.</p>
   </div>
   <div class="package-grid">
     {% for package, size in [('Single', 1), ('Duo', 2), ('Trio', 3), ('Circle', 5)] %}
@@ -116,7 +107,7 @@
       <p class="package-price">Rp{{ '{:,.0f}'.format(pricing.prices[package]).replace(',', '.') }}</p>
       <p>{{ 'Untuk 1 peserta' if size == 1 else 'Untuk ' ~ size ~ ' peserta' }}. Simulasi ujian, pembahasan soal, pameran kampus, prediksi peluang masuk, kelas langsung, rekomendasi jurusan, sesi berbagi, dan konsumsi.</p>
       <a class="package-link purchase-trigger" data-package="{{ package }}"
-        href="{{ url_for('store.start_package', package_name=package) }}">Beli <span>↗</span></a>
+        href="{{ url_for('store.start_package', package_name=package) }}"><span class="ice-button-text">Beli</span> <span>↗</span></a>
     </article>
     {% endif %}
     {% endfor %}
@@ -239,7 +230,7 @@
     <a class="button button-dark"
       href="https://www.google.com/maps/search/?api=1&amp;query=Bima+Sakti+Convention+Center%2C+Kebun+Bunga%2C+Kec.+Sukarami%2C+Kota+Palembang%2C+Sumatera+Selatan+30961"
       target="_blank" rel="noreferrer">
-      Lihat peta
+      <span class="ice-button-text">Lihat peta</span>
       <span>↗</span>
     </a>
   </div>
@@ -261,4 +252,9 @@
       </p>
     </div>
   </div>
+</section>
+
+<!-- closing banner above the footer -->
+<section class="closing-banner" aria-label="Songsong Pijar Harapan, Amerta Asa Meraih Impian">
+  <img src="{{ url_for('static', filename='into-theme/tagline.png') }}" alt="Songsong Pijar Harapan, Amerta Asa Meraih Impian" width="965" height="145" loading="lazy" decoding="async" />
 </section>
