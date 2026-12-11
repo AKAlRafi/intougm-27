@@ -3,6 +3,7 @@
   <img class="hero-lantern hero-lantern-left" src="{{ url_for('static', filename='into-theme/lantern.png') }}" alt="" aria-hidden="true" />
   <img class="hero-lantern hero-lantern-right hero-lantern-right-one" src="{{ url_for('static', filename='into-theme/lantern.png') }}" alt="" aria-hidden="true" />
   <img class="hero-lantern hero-lantern-right hero-lantern-right-two" src="{{ url_for('static', filename='into-theme/lantern.png') }}" alt="" aria-hidden="true" />
+  <img class="hero-lantern hero-lantern-behind-branch" src="{{ url_for('static', filename='into-theme/lantern.png') }}" alt="" aria-hidden="true" />
   <img class="hero-branch hero-branch-left" src="{{ url_for('static', filename='into-theme/tree-branch.png') }}" alt="" aria-hidden="true" />
   <img class="hero-branch hero-branch-right" src="{{ url_for('static', filename='into-theme/tree-branch.png') }}" alt="" aria-hidden="true" />
   <img class="hero-star hero-star-one" src="{{ url_for('static', filename='into-theme/glitter-star.png') }}" alt="" aria-hidden="true" />
@@ -23,11 +24,6 @@
         <a href="#tentang" class="button hero-button hero-button-secondary"><span class="ice-button-text">Jelajahi InTO</span></a>
       </div>
     </div>
-    <div class="hero-visual" aria-hidden="true">
-      <div class="hero-visual-glow"></div>
-      <img class="hero-emblem" src="{{ url_for('assets', filename='into-ugm-2027-logo.png') }}"
-        alt="" width="842" height="640" fetchpriority="high" decoding="async" />
-    </div>
   </div>
   <a class="hero-scroll-cue" href="#tentang" aria-label="Gulir ke bagian Tentang InTO UGM">
     <i class="bi bi-chevron-double-down" aria-hidden="true"></i>
@@ -42,6 +38,10 @@
 <section class="intro section-wrap" id="tentang">
   <div class="intro-body intro-feature">
     <article class="intro-panel reveal">
+      <div class="intro-snow-trim" aria-hidden="true">
+        <img class="intro-snow-piece intro-snow-corner" src="{{ url_for('static', filename='into-theme/panel-snow-corner.png') }}" alt="" />
+        <img class="intro-snow-piece intro-snow-top-right" src="{{ url_for('static', filename='into-theme/panel-snow-drape-a.png') }}" alt="" />
+      </div>
       <h2>InTO UGM?</h2>
       <img class="intro-logo" src="{{ url_for('assets', filename='into-ugm-2027-logo.png') }}"
         alt="Logo InTO UGM 2027" width="842" height="640" loading="lazy" decoding="async" />
@@ -54,16 +54,44 @@
           dinamika seleksi masuk perguruan tinggi yang dikemas secara khusus untuk siswa-siswi SMA/SMK Sederajat di
           seluruh penjuru Sumatera bagian Selatan.
         </p>
-        <a class="text-link" href="https://www.instagram.com/ikagamass_ugm/" target="_blank" rel="noreferrer">
-          Ikuti kabar IKAGAMASS
-          <span>↗</span>
-        </a>
       </div>
-      <div class="intro-illustration" aria-hidden="true">
-        <img class="intro-ampera" src="{{ url_for('static', filename='into-theme/ampera.png') }}"
-          alt="" width="2023" height="834" loading="lazy" decoding="async" />
-        <img class="intro-lantern" src="{{ url_for('static', filename='into-theme/lantern.png') }}" alt="" loading="lazy" />
-      </div>
+    </article>
+  </div>
+</section>
+
+<!-- archive -->
+<section class="archive section-wrap" id="arsip">
+  <div class="archive-heading">
+    <h2>
+      Dari tahun ke tahun,
+      <br />
+      <em>cerita InTO terus berlanjut.</em>
+    </h2>
+  </div>
+  <div class="archive-gallery">
+    <article class="archive-photo" tabindex="0">
+      <img src="{{ url_for('assets', filename='gallery-2020.jpg', v='20261211-1') }}" alt="Kenangan kegiatan InTO UGM tahun 2020" width="640" height="640" loading="lazy" decoding="async" />
+      <span>2020</span>
+    </article>
+    <article class="archive-photo" tabindex="0">
+      <img src="{{ url_for('assets', filename='gallery-2022.jpg', v='20261211-1') }}" alt="Kenangan kegiatan InTO UGM tahun 2022" width="640" height="640" loading="lazy" decoding="async" />
+      <span>2022</span>
+    </article>
+    <article class="archive-photo" tabindex="0">
+      <img src="{{ url_for('assets', filename='gallery-2023.jpg', v='20261211-1') }}" alt="Kenangan kegiatan InTO UGM tahun 2023" width="640" height="640" loading="lazy" decoding="async" />
+      <span>2023</span>
+    </article>
+    <article class="archive-photo" tabindex="0">
+      <img src="{{ url_for('assets', filename='gallery-2024.jpg', v='20261211-1') }}" alt="Kenangan kegiatan InTO UGM tahun 2024" width="640" height="640" loading="lazy" decoding="async" />
+      <span>2024</span>
+    </article>
+    <article class="archive-photo" tabindex="0">
+      <img src="{{ url_for('assets', filename='gallery-2025.jpg', v='20261211-1') }}" alt="Kenangan kegiatan InTO UGM tahun 2025" width="640" height="640" loading="lazy" decoding="async" />
+      <span>2025</span>
+    </article>
+    <article class="archive-photo" tabindex="0">
+      <img src="{{ url_for('assets', filename='gallery-2026.jpg', v='20261211-1') }}" alt="Kenangan kegiatan InTO UGM tahun 2026" width="640" height="640" loading="lazy" decoding="async" />
+      <span>2026</span>
     </article>
   </div>
 </section>
@@ -80,15 +108,15 @@
         <span aria-hidden="true">↗</span>
       </button>
     </div>
-    <div class="journey-winter-art" aria-hidden="true">
-      <img class="journey-snowman" src="{{ url_for('static', filename='into-theme/snowman.png') }}" alt="" width="475" height="367" loading="lazy" decoding="async" />
-      <img class="journey-wheel" src="{{ url_for('static', filename='into-theme/ferris-wheel.png') }}" alt="" width="442" height="457" loading="lazy" decoding="async" />
-      <img class="journey-tent" src="{{ url_for('static', filename='into-theme/circus-tent.png') }}" alt="" width="343" height="378" loading="lazy" decoding="async" />
-    </div>
     <figure class="journey-roadmap">
-      <img src="{{ url_for('static', filename='into-theme/roadmap-2027.png', v='20261206-1') }}"
-        alt="Roadmap InTO UGM 2027: Sowan Panti 14–15 November 2026, Balek Kampung 27 Desember 2026, Roadshow SMA 4–15 Januari 2027, Mentoring Class 15–21 Januari 2027, dan Main Event 23 Januari 2027"
-        width="1516" height="704" loading="lazy" decoding="async" />
+      <picture>
+        <source media="(max-width: 768px)"
+          srcset="{{ url_for('static', filename='into-theme/roadmap-2027-cream-mobile.png', v='20261211-brown1') }}"
+          width="760" height="1340" />
+        <img src="{{ url_for('static', filename='into-theme/roadmap-2027-cream.png', v='20261211-brown1') }}"
+          alt="Roadmap InTO UGM 2027: Sowan Panti 14–15 November 2026, Balek Kampung 27 Desember 2026, Roadshow SMA 4–15 Januari 2027, Mentoring Class 15–21 Januari 2027, dan Main Event 23 Januari 2027"
+          width="1516" height="704" loading="lazy" decoding="async" />
+      </picture>
     </figure>
   </div>
 </section>
@@ -111,43 +139,6 @@
     </article>
     {% endif %}
     {% endfor %}
-  </div>
-</section>
-
-<!-- archive -->
-<section class="archive section-wrap" id="arsip">
-  <div class="archive-heading">
-    <h2>
-      Dari tahun ke tahun,
-      <br />
-      <em>cerita InTO terus berlanjut.</em>
-    </h2>
-  </div>
-  <div class="archive-gallery">
-    <article class="archive-photo" tabindex="0">
-      <img src="{{ url_for('assets', filename='gallery-2020.jpg') }}" alt="Kenangan kegiatan InTO UGM tahun 2020" width="640" height="640" loading="lazy" decoding="async" />
-      <span>2020</span>
-    </article>
-    <article class="archive-photo" tabindex="0">
-      <img src="{{ url_for('assets', filename='gallery-2022.jpg') }}" alt="Kenangan kegiatan InTO UGM tahun 2022" width="640" height="640" loading="lazy" decoding="async" />
-      <span>2022</span>
-    </article>
-    <article class="archive-photo" tabindex="0">
-      <img src="{{ url_for('assets', filename='gallery-2023.jpg') }}" alt="Kenangan kegiatan InTO UGM tahun 2023" width="640" height="640" loading="lazy" decoding="async" />
-      <span>2023</span>
-    </article>
-    <article class="archive-photo" tabindex="0">
-      <img src="{{ url_for('assets', filename='gallery-2024.jpg') }}" alt="Kenangan kegiatan InTO UGM tahun 2024" width="640" height="640" loading="lazy" decoding="async" />
-      <span>2024</span>
-    </article>
-    <article class="archive-photo" tabindex="0">
-      <img src="{{ url_for('assets', filename='gallery-2025.jpg') }}" alt="Kenangan kegiatan InTO UGM tahun 2025" width="640" height="640" loading="lazy" decoding="async" />
-      <span>2025</span>
-    </article>
-    <article class="archive-photo" tabindex="0">
-      <img src="{{ url_for('assets', filename='gallery-2025.jpg') }}" alt="Kenangan kegiatan InTO UGM tahun 2026" width="640" height="640" loading="lazy" decoding="async" />
-      <span>2026</span>
-    </article>
   </div>
 </section>
 
