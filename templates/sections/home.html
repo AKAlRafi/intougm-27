@@ -63,7 +63,7 @@
 <section class="archive section-wrap" id="arsip">
   <div class="archive-heading">
     <h2>
-      Dari tahun ke tahun,
+      <span>Dari tahun ke tahun,</span>
       <br />
       <em>cerita InTO terus berlanjut.</em>
     </h2>
@@ -105,7 +105,6 @@
       </h2>
       <button class="journey-event-button" id="main-event-open" type="button">
         <span class="ice-button-text">Ada Apa di Main Event?</span>
-        <span aria-hidden="true">↗</span>
       </button>
     </div>
     <figure class="journey-roadmap">
@@ -125,7 +124,6 @@
 <section class="packages section-wrap" id="paket">
   <div class="packages-head">
     <h2>Paket TO</h2>
-    <p>Pilih paket belajar yang paling pas untuk persiapanmu.</p>
   </div>
   <div class="package-grid">
     {% for package, size in [('Single', 1), ('Duo', 2), ('Trio', 3), ('Circle', 5)] %}
@@ -135,7 +133,7 @@
       <p class="package-price">Rp{{ '{:,.0f}'.format(pricing.prices[package]).replace(',', '.') }}</p>
       <p>{{ 'Untuk 1 peserta' if size == 1 else 'Untuk ' ~ size ~ ' peserta' }}. Simulasi ujian, pembahasan soal, pameran kampus, prediksi peluang masuk, kelas langsung, rekomendasi jurusan, sesi berbagi, dan konsumsi.</p>
       <a class="package-link purchase-trigger" data-package="{{ package }}"
-        href="{{ url_for('store.start_package', package_name=package) }}"><span class="ice-button-text">Beli</span> <span>↗</span></a>
+        href="{{ url_for('store.start_package', package_name=package) }}"><span class="ice-button-text">Beli</span></a>
     </article>
     {% endif %}
     {% endfor %}
@@ -154,45 +152,65 @@
     </div>
     <div class="story-track">
       <article class="story reveal">
-        <img src="{{ url_for('assets', filename='Rajendra_Akuntansi FEB.jpg', v='20261107-1') }}" width="1067" height="1600" loading="lazy" decoding="async"
-          alt="Rajendra, mahasiswa Akuntansi FEB UGM" />
-        <div>
-          <span>AKUNTANSI · FEB 2025</span>
-          <h3>Rajendra Wibisana</h3>
+        <div class="story-snow-trim" aria-hidden="true"><img src="{{ url_for('static', filename='into-theme/panel-snow-corner.png') }}" alt="" /></div>
+        <div class="story-profile">
+          <div class="story-portrait">
+            <img class="story-portrait-image" src="{{ url_for('assets', filename='testimoni-almiranda.png', v='20261212-1') }}" width="768" height="1152" loading="lazy" decoding="async" alt="Almiranda FaiqAtuzzihni" />
+            <img class="story-ribbon" src="{{ url_for('assets', filename='badge-almiranda-hukum-2026.png', v='20261212-1') }}" width="1728" height="576" alt="Hukum 2026" loading="lazy" decoding="async" />
+          </div>
+          <div class="story-identity"><h3>Almiranda FaiqAtuzzihni</h3></div>
+        </div>
+        <div class="story-copy">
           <blockquote>
-            “InTO UGM memberi saya banyak wawasan tentang kehidupan kuliah di PTN, terutama UGM.
-            Simulasi ujiannya juga membantu saya belajar dan mengukur kemampuan.”
+            “Mungkin kompas yang ngarahin aku pas hilang arah dan motivasi. Saat aku galau, jujur InTO UGM tuh beneran memotivasi aku buat terus ngejar PTN saat aku lagi nggak ada motivasi. InTO UGM buat aku kenal sama kakak-kakak UGM yang inspiring dan keren banget. Aku jadi banyak tahu soal seleksi penerimaan PTN, strategi, bahkan kehidupan kampus. Overall, InTO UGM banyak ngasih insight dan inspirasi buat ngejar mimpi yang sebelumnya aku takutkan. Pada akhirnya nggak pernah ada mimpi yang terlalu tinggi, semua bisa diraih jika usaha kita juga sama tingginya. Semangat, Agit! Yuk ikut InTO UGM 2027!”
           </blockquote>
         </div>
       </article>
       <article class="story reveal">
-        <img src="{{ url_for('assets', filename='Adly_TRE SV.jpeg') }}" width="769" height="1024" loading="lazy" decoding="async"
-          alt="Ahmad Adly Maulana, mahasiswa Teknologi Rekayasa Elektro" />
-        <div>
-          <span>TEKNOLOGI REKAYASA ELEKTRO · SV 2025</span>
-          <h3>Ahmad Adly Maulana</h3>
+        <div class="story-snow-trim" aria-hidden="true"><img src="{{ url_for('static', filename='into-theme/panel-snow-drape-a.png') }}" alt="" /></div>
+        <div class="story-profile">
+          <div class="story-portrait">
+            <img class="story-portrait-image" src="{{ url_for('assets', filename='testimoni-alvin.png', v='20261212-1') }}" width="768" height="1152" loading="lazy" decoding="async" alt="Alvin Nurisma Putra" />
+            <img class="story-ribbon" src="{{ url_for('assets', filename='badge-alvin-kedokteran-hewan-2026.png', v='20261212-1') }}" width="2240" height="448" alt="Kedokteran Hewan 2026" loading="lazy" decoding="async" />
+          </div>
+          <div class="story-identity"><h3>Alvin Nurisma Putra</h3></div>
+        </div>
+        <div class="story-copy">
           <blockquote>
-            “InTO UGM membuka wawasan saya tentang kehidupan kuliah di UGM dan membantu persiapan
-            UTBK lewat simulasi soal yang relevan.”
+            “Selama mengikuti acara InTO UGM tahun kemarin, saya merasa acara ini sangat memikat hati dikarenakan drama yang ditampilkan merupakan penampilan yang menyayat hati dan juga mewakilkan perasaan siswa kelas 12 yang sedang di ambang kebingungan dan ada rasa takut untuk melangkah. Acara ini membantu saya memahami minat saya dalam menentukan fakultas dan jurusan, juga terdapat try out yang dapat dijadikan sebagai acuan latihan untuk bisa tembus masuk Perguruan Tinggi.”
           </blockquote>
         </div>
       </article>
       <article class="story reveal">
-        <img src="{{ url_for('assets', filename='Affif_FK.JPG', v='20261107-1') }}" width="1202" height="1600" loading="lazy" decoding="async" alt="M. Affif Azhar, mahasiswa Kedokteran" />
-        <div>
-          <span>KEDOKTERAN · 2024</span>
-          <h3>M. Affif Azhar</h3>
+        <div class="story-snow-trim" aria-hidden="true"><img src="{{ url_for('static', filename='into-theme/panel-snow-drape-b.png') }}" alt="" /></div>
+        <div class="story-profile">
+          <div class="story-portrait">
+            <img class="story-portrait-image" src="{{ url_for('assets', filename='testimoni-zaidan.png', v='20261212-1') }}" width="768" height="1152" loading="lazy" decoding="async" alt="Muhammad Zaidan Azzaky" />
+            <img class="story-ribbon" src="{{ url_for('assets', filename='badge-zaidan-vokasi-2026.png', v='20261212-1') }}" width="1728" height="576" alt="Vokasi 2026" loading="lazy" decoding="async" />
+          </div>
+          <div class="story-identity"><h3>Muhammad Zaidan Azzaky</h3></div>
+        </div>
+        <div class="story-copy">
           <blockquote>
-            “InTO UGM memberi pengetahuan baru dan membuat saya lebih mengenal UGM serta jurusan
-            yang saya jalani sekarang.”
+            “Bagi saya, mengikuti InTO UGM pada tahun 2025 dan 2026 menjadi pengalaman yang sangat berkesan. Acaranya seru, menyenangkan, dan pastinya penuh manfaat. Melalui pengenalan UGM, saya jadi lebih mengenal lingkungan kampus, fakultas, dan kehidupan perkuliahan di UGM. Try Out yang diselenggarakan juga sangat membantu persiapan UTBK dan menjadi salah satu faktor yang mendukung saya memperoleh skor UTBK yang tinggi hingga akhirnya lolos ke PTN impian. Terima kasih, InTO UGM, semoga semakin sukses dan terus memberikan manfaat bagi banyak pejuang PTN. Ayo ramaikan InTO UGM!”
           </blockquote>
         </div>
       </article>
-    </div>
-    <div class="story-pagination" aria-label="Navigasi cerita">
-      <button type="button" aria-label="Cerita 1" aria-current="true"></button>
-      <button type="button" aria-label="Cerita 2" aria-current="false"></button>
-      <button type="button" aria-label="Cerita 3" aria-current="false"></button>
+      <article class="story reveal">
+        <div class="story-snow-trim" aria-hidden="true"><img src="{{ url_for('static', filename='into-theme/panel-snow-drape-c.png') }}" alt="" /></div>
+        <div class="story-profile">
+          <div class="story-portrait">
+            <img class="story-portrait-image" src="{{ url_for('assets', filename='testimoni-laluna.png', v='20261212-1') }}" width="768" height="1152" loading="lazy" decoding="async" alt="Laluna Azhra" />
+            <img class="story-ribbon" src="{{ url_for('assets', filename='badge-laluna-bahasa-2026.png', v='20261212-1') }}" width="2688" height="383" alt="Bahasa dan Sastra Indonesia 2026" loading="lazy" decoding="async" />
+          </div>
+          <div class="story-identity"><h3>Laluna Azhra</h3></div>
+        </div>
+        <div class="story-copy">
+          <blockquote>
+            “InTO UGM 2026 memberikan pengalaman baru bagi saya selaku orang yang sangat ingin masuk UGM. Dalam acara tersebut banyak sekali kegiatannya, mulai dari pembukaan dengan simbolis, penampilan drama, sharing session bersama guess star, university fair, photobooth, hingga try out yang dapat membantu menambah pengetahuan baru mengenai soal-soal UTBK maupun UM UGM. Kakak-kakak panitianya humble dan informatif waktu ditanyain tentang UGM maupun IKAGAMASS. Terima kasih, InTO UGM 2026. Kalian jangan lupa ikut InTO UGM 2027 yang nantinya bakal seru dan menarik, ya!”
+          </blockquote>
+        </div>
+      </article>
     </div>
   </div>
 </section>
@@ -249,3 +267,5 @@
 <section class="closing-banner" aria-label="Songsong Pijar Harapan, Amerta Asa Meraih Impian">
   <img src="{{ url_for('static', filename='into-theme/tagline.png') }}" alt="Songsong Pijar Harapan, Amerta Asa Meraih Impian" width="965" height="145" loading="lazy" decoding="async" />
 </section>
+
+\r\n

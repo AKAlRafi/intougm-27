@@ -166,6 +166,26 @@ body button:not(.story-pagination button):hover{color:#fff;background:linear-gra
 body button:disabled{opacity:.56;filter:saturate(.55);transform:none;cursor:not-allowed}
 @media(max-width:768px){.package-link{width:132px}.hero-actions .button{aspect-ratio:1155/773;min-height:0;height:auto}}
 
+/* Paket TO: latar panel merah dan kartu tiket disusun vertikal. */
+.packages.section-wrap{position:relative;z-index:999;isolation:isolate;overflow:visible!important;width:min(700px,calc(100% - 32px));max-width:none;margin-inline:auto;padding:clamp(34px,5vw,58px) 18px;border:0!important;border-radius:26px!important;background:linear-gradient(180deg,#4584A5 0%,#73A9C4 45%,#C8E1EF 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.52),inset 0 -2px 0 rgba(255,255,255,.24),0 18px 42px rgba(14,58,83,.24)!important;color:#0E3A53}
+.packages.section-wrap::before{display:block!important;content:"";position:absolute;inset:-20px -22px 0;z-index:1;pointer-events:none;background-image:url("into-theme/panel-snow-corner.png"),url("into-theme/panel-snow-drape-a.png");background-repeat:no-repeat;background-position:left 8px top 8px,right calc(4% + 14px) top 8px;background-size:clamp(130px,18vw,220px) auto,clamp(140px,19vw,230px) auto}
+.packages-head,.package-grid{position:relative;z-index:2}
+.packages-head{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto 30px;text-align:center}
+.packages-head h2{color:#0E3A53!important;background:linear-gradient(180deg,#0E3A53 0%,#0E3A53 24%,#275A78 48%,#FFFFFF 100%)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:1.2px #0E3A53!important;text-shadow:0 2px 0 rgba(14,58,83,.2),0 4px 8px rgba(14,58,83,.28)!important}
+.packages-head p{margin:0;color:#69423a!important}
+.package-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;width:min(100%,560px);margin-inline:auto}
+.package-card{position:relative;min-height:0;aspect-ratio:2.65/1;padding:16px 6% 16px 35%!important;border:0!important;border-radius:0!important;background:url("into-theme/ticket.png") center/100% 100% no-repeat!important;box-shadow:none!important;color:#72172b!important;backdrop-filter:none!important;justify-content:center}
+.package-card:hover{transform:translateY(-2px);box-shadow:none!important}
+.package-card h3{margin:0 0 3px!important;color:#72172b!important;font-size:clamp(20px,1.8vw,24px)!important;line-height:1.15!important}
+.package-card .package-price{margin:0 0 6px;color:#9d1e38!important;font-size:clamp(15px,1.4vw,18px);font-weight:800;line-height:1.2}
+.package-card>p:not(.package-price){max-width:54ch;min-height:0;margin:0 0 8px;color:#69413a!important;font-size:12px;line-height:1.32}
+.packages .package-link{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;gap:8px;width:auto;min-width:112px;min-height:38px;height:auto!important;aspect-ratio:auto!important;margin-top:0;padding:7px 18px!important;border:1px solid #771329!important;border-radius:999px!important;background:#a8203d!important;color:#fff0c5!important;font:700 14px var(--font)!important;box-shadow:0 2px 0 rgba(86,13,31,.2)!important;transition:background-color .18s ease,border-color .18s ease,transform .18s ease!important}
+.packages .package-link span{float:none;color:inherit!important;font-size:14px}
+.packages .package-link .ice-button-text{color:#ffe69c!important;-webkit-text-fill-color:#ffe69c!important}
+.packages .package-link::after{display:none!important}
+.packages .package-link:hover{padding-inline:20px!important;border-color:#5c1023!important;background:#911a34!important;color:#fff4d4!important;box-shadow:0 4px 0 rgba(86,13,31,.3)!important;transform:translateY(-1px)}
+@media(max-width:700px){.packages.section-wrap{width:calc(100% - 20px);padding:32px 12px 38px}.packages.section-wrap::before{inset:-12px -12px 0;background-position:left 5px top 6px,right calc(4.5% + 6px) top 6px;background-size:clamp(92px,28vw,145px) auto,clamp(100px,29vw,155px) auto}.package-grid{gap:10px!important;width:100%}.package-card{aspect-ratio:auto;min-height:236px;padding:18px 12px 16px 34%!important}.package-card>p:not(.package-price){font-size:11px;line-height:1.35;margin-bottom:8px}.packages .package-link{min-width:96px;min-height:34px;padding:6px 14px!important;font-size:12px!important}.packages .package-link:hover{padding-inline:14px!important}}
+
 /* Baskerville + outlined color grading from the PDF palette. */
 :root{--font:"Libre Baskerville",Baskerville,Georgia,serif;--display:"Libre Baskerville",Baskerville,Georgia,serif}
 body :where(h1,h2,h3,h4,.archive-photo span){font-family:var(--display)!important}
@@ -464,4 +484,80 @@ html,body{overflow-x:clip!important}
  .journey-event-button{align-self:center!important;width:auto!important;max-width:100%!important;height:auto!important;aspect-ratio:auto!important;min-width:0!important;min-height:40px!important;padding:8px 14px!important;font-size:11px!important;line-height:1.25!important;white-space:normal!important;transform:none!important}
  .journey-roadmap{width:100%!important;margin:0 auto!important;padding:0!important}
 }
+
+/* Ice-blue archive heading with dark and cyan outlines, matching the reference. */
+.archive-heading{text-align:left!important}
+.archive-heading h2 span,.archive-heading h2 em{display:inline-block;background:linear-gradient(180deg,#0E3A53 0%,#0E3A53 24%,#275A78 48%,#FFFFFF 100%)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:1.2px #0E3A53!important;text-shadow:0 2px 0 rgba(14,58,83,.2),0 4px 8px rgba(14,58,83,.28)!important}
+
+/* Main Event dialog uses the same parchment artwork and warm ink as the roadmap. */
+.journey-head .journey-event-button{transform:translate(-18px,-10px) rotate(1deg)!important}
+.journey-head .journey-event-button:hover{transform:translate(-18px,-12px)!important}
+.main-event-modal.ice-modal{color:#563a23!important;border:1px solid rgba(117,75,39,.62)!important;background:#dca65f url("into-theme/roadmap-parchment.png?v=20261211-paper1") center/100% 100% no-repeat!important;box-shadow:0 24px 70px rgba(45,27,12,.4),inset 0 0 0 1px rgba(255,235,190,.45)!important}
+.main-event-modal .modal-x{width:36px!important;height:36px!important;padding:0!important;border:0!important;border-radius:0!important;color:#60442d!important;background:transparent!important;box-shadow:none!important;outline:none!important}
+.main-event-modal .modal-kicker,.main-event-modal .main-event-detail-kicker{color:#87572e!important}
+.main-event-modal h2,.main-event-modal h2 em,.main-event-modal .main-event-detail-panel h2{color:#50351f!important;-webkit-text-fill-color:#50351f!important;text-shadow:0 1px rgba(255,242,212,.55)!important}
+.main-event-modal .modal-lead{color:#654c31!important}
+.main-event-modal .main-event-option{color:#523820!important;border-color:rgba(125,83,42,.42)!important;background:rgba(255,240,207,.57)!important}
+.main-event-modal .main-event-option:hover{border-color:rgba(137,91,49,.78)!important;background:transparent!important}
+.main-event-modal .main-event-option-icon{color:#60442d!important;background:linear-gradient(135deg,#f8e2b6,#e7bc7e)!important}
+.main-event-modal .main-event-option small{color:#765b3a!important}
+.main-event-modal .main-event-arrow,.main-event-modal .main-event-back{color:#80552e!important}
+.main-event-modal .main-event-detail-panel ul{color:#634a2e!important}
+@media(max-width:900px){
+ .journey-head .journey-event-button{transform:translate(-6px,-4px)!important}
+ .journey-head .journey-event-button:hover{transform:translate(-6px,-6px)!important}
+ .journey-head .journey-event-button{align-self:flex-start!important;margin-left:0!important}
+ .main-event-modal.ice-modal{background-image:url("into-theme/roadmap-parchment-mobile.png?v=20261211-mobile1")!important}
+}
+.main-event-modal.ice-modal{box-sizing:border-box!important;width:min(640px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;margin:auto!important;background-color:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow-x:hidden!important}
+.main-event-modal #main-event-overview,.main-event-modal #main-event-detail,.main-event-modal .main-event-detail-panel{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+.ice-modal.main-event-modal button::after{content:none!important;display:none!important}
+.main-event-modal .main-event-back{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#80552e!important;-webkit-text-fill-color:#80552e!important;box-shadow:none!important}
+.main-event-modal .main-event-option{border:1px solid rgba(116,70,31,.66)!important;background:transparent!important;box-shadow:none!important;transition:border-color 180ms ease,transform 180ms ease!important}
+.main-event-modal .main-event-option:hover,.main-event-modal .main-event-option:focus-visible{border-color:rgba(137,91,49,.78)!important;background:transparent!important;box-shadow:none!important}
+.main-event-modal .main-event-arrow{display:none!important}
+.journey-head .journey-event-button{border:1px solid rgba(116,70,31,.66)!important;background:transparent!important;color:#60442d!important;box-shadow:none!important}
+.journey-head .journey-event-button .ice-button-text{color:#60442d!important;-webkit-text-fill-color:#60442d!important}
+.journey-head .journey-event-button:hover,.journey-head .journey-event-button:focus-visible{background:transparent!important;border-color:rgba(137,91,49,.78)!important;color:#50351f!important;box-shadow:none!important}
+.main-event-modal .main-event-option-icon{background:transparent!important;border:0!important;box-shadow:none!important}
+
+/* Keep the package heading and purchase text in the ticket palette. */
+main>section.packages.section-wrap .packages-head h2{color:#0E3A53!important;background:linear-gradient(180deg,#0E3A53 0%,#0E3A53 24%,#275A78 48%,#FFFFFF 100%)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:1.2px #0E3A53!important;text-shadow:0 2px 0 rgba(14,58,83,.2),0 4px 8px rgba(14,58,83,.28)!important}
+main>section.packages.section-wrap .packages-head p{color:#69423a!important;-webkit-text-fill-color:#69423a!important;text-shadow:none!important}
+main>section.packages.section-wrap .packages .package-link .ice-button-text{color:#ffe69c!important;-webkit-text-fill-color:#ffe69c!important;background:none!important;-webkit-background-clip:border-box!important;-webkit-text-stroke:0 transparent!important;-webkit-text-stroke-width:0!important;-webkit-text-stroke-color:transparent!important;text-shadow:none!important}
+
+/* Alumni testimonials: individual frosted panels on the shared snow-texture page. */
+.stories{position:relative!important;background:transparent!important}
+.stories>.section-wrap{position:relative;isolation:auto;overflow:visible!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#0E3A53}
+.stories-head,.stories .story-track{position:relative;z-index:1}
+.stories .stories-head h2,.stories .stories-head h2 em{color:#0E3A53!important;background:linear-gradient(180deg,#0E3A53 0%,#0E3A53 24%,#275A78 48%,#FFFFFF 100%)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:1.2px #0E3A53!important;text-shadow:0 2px 0 rgba(14,58,83,.2),0 4px 8px rgba(14,58,83,.28)!important}
+.stories .story-track{display:flex!important;flex-direction:column!important;gap:16px!important;width:100%;overflow:visible!important;scroll-snap-type:none!important}
+.stories .story{position:relative!important;isolation:isolate;overflow:visible!important;display:grid!important;grid-template-columns:clamp(100px,12vw,136px) minmax(0,1fr)!important;grid-template-rows:auto 1fr;min-width:0!important;min-height:0!important;padding:14px 20px!important;gap:4px 20px;align-items:start;border:1px solid rgba(235,248,255,.78)!important;border-radius:18px!important;background:linear-gradient(180deg,#4584A5 0%,#73A9C4 45%,#C8E1EF 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.52),inset 0 -2px 0 rgba(255,255,255,.24),0 12px 28px rgba(14,58,83,.2)!important;color:#0E3A53!important}
+.stories .story-snow-trim{position:absolute;inset:0;z-index:1;overflow:visible;pointer-events:none}
+.stories .story-snow-trim img{position:absolute;z-index:1;display:block;height:auto;max-width:none;object-fit:contain;opacity:.9;filter:drop-shadow(0 3px 3px rgba(14,58,83,.2))}
+.stories .story:nth-child(1) .story-snow-trim img{top:-9px;left:-8px;width:92px}
+.stories .story:nth-child(2) .story-snow-trim img{top:-9px;right:10px;width:105px}
+.stories .story:nth-child(3) .story-snow-trim img{bottom:-18px;right:14px;width:108px}
+.stories .story:nth-child(4) .story-snow-trim img{bottom:-18px;left:22px;width:100px}
+.stories .story-profile,.stories .story-copy{position:relative;z-index:2}
+.stories .story-profile{display:contents!important}
+.stories .story-copy{display:block!important;grid-column:2;grid-row:2;padding:0!important;align-self:start}
+.stories .story-portrait{position:relative;z-index:2;grid-column:1;grid-row:1 / span 2;align-self:start;width:100%;aspect-ratio:2/3;min-width:0}
+.stories .story-portrait-image{display:block;width:100%!important;height:auto!important;aspect-ratio:2/3!important;margin:0!important;border:0!important;border-radius:0!important;object-fit:contain!important;box-shadow:none!important}
+.stories .story-ribbon{position:absolute;z-index:3;left:50%;bottom:10%;display:block;width:100%;height:auto;max-width:none;transform:translateX(-50%);pointer-events:none}
+.stories .story:nth-child(2) .story-ribbon{bottom:18%;width:116%}
+.stories .story:nth-child(4) .story-ribbon{bottom:18%;width:116%}
+.stories .story-identity{position:relative;z-index:2;grid-column:2;grid-row:1;align-self:end;min-width:0;padding-top:4px}
+.stories .story-identity h3{margin:0 0 4px!important;color:#0E3A53!important;font-size:clamp(15px,1.6vw,19px)!important;line-height:1.35!important;overflow-wrap:anywhere}
+.stories .story-identity span{color:#275A78!important;font-size:12px;line-height:1.5}
+.stories .story-copy blockquote{margin:0!important;color:#0E3A53!important;font-size:13px;line-height:1.7;font-style:normal}
+@media(max-width:700px){.stories .story-track{gap:28px!important}.stories .story{grid-template-columns:clamp(98px,30vw,124px) minmax(0,1fr)!important;padding:12px!important;gap:3px 12px}.stories .story-copy blockquote{font-size:11px;line-height:1.55}.stories .story-identity h3{font-size:14px!important}.stories .story-identity span{font-size:11px}.stories .story:nth-child(1) .story-snow-trim img{top:-7px;left:-6px;width:76px}.stories .story:nth-child(2) .story-snow-trim img{top:-8px;right:6px;width:82px}.stories .story:nth-child(2) .story-ribbon{bottom:17%;width:116%}.stories .story:nth-child(3) .story-snow-trim img{bottom:-14px;right:6px;width:82px}.stories .story:nth-child(4) .story-ribbon{bottom:17%;width:116%}.stories .story:nth-child(4) .story-snow-trim img{bottom:-14px;left:14px;width:80px}}
+
+/* Match the visible frosted outlines across the intro, testimonials, and package panel. */
+.intro .intro-panel,.stories .story,.packages.section-wrap{border:2px solid rgba(235,248,255,.78)!important}
+
+/* Ticket purchase button: maroon fade and clean cream lettering without a blue stroke. */
+main>section.packages.section-wrap .package-card .package-link{border:0!important;background:linear-gradient(180deg,#bd2947 0%,#a8203d 54%,#8f1935 100%)!important;box-shadow:inset 0 1px 0 rgba(255,225,158,.38),0 2px 4px rgba(86,13,31,.25)!important}
+main>section.packages.section-wrap .package-card .package-link:hover{border:0!important;background:linear-gradient(180deg,#c93250 0%,#ad2341 54%,#951b38 100%)!important}
+main>section.packages.section-wrap .package-card .package-link .ice-button-text{color:#fff0c5!important;-webkit-text-fill-color:#fff0c5!important;-webkit-text-stroke:0!important;-webkit-text-stroke-width:0!important;-webkit-text-stroke-color:transparent!important;text-stroke:0 transparent!important;text-shadow:none!important;background:none!important;-webkit-background-clip:border-box!important;filter:none!important}
 
