@@ -158,7 +158,7 @@
             <img class="story-portrait-image" src="{{ url_for('assets', filename='testimoni-almiranda.png', v='20261212-1') }}" width="768" height="1152" loading="lazy" decoding="async" alt="Almiranda FaiqAtuzzihni" />
             <img class="story-ribbon" src="{{ url_for('assets', filename='badge-almiranda-hukum-2026.png', v='20261212-1') }}" width="1728" height="576" alt="Hukum 2026" loading="lazy" decoding="async" />
           </div>
-          <div class="story-identity"><h3>Almiranda FaiqAtuzzihni</h3></div>
+          <div class="story-identity"><h3>Almiranda Faiqatuzzihni</h3></div>
         </div>
         <div class="story-copy">
           <blockquote>
@@ -203,7 +203,7 @@
             <img class="story-portrait-image" src="{{ url_for('assets', filename='testimoni-laluna.png', v='20261212-1') }}" width="768" height="1152" loading="lazy" decoding="async" alt="Laluna Azhra" />
             <img class="story-ribbon" src="{{ url_for('assets', filename='badge-laluna-bahasa-2026.png', v='20261212-1') }}" width="2688" height="383" alt="Bahasa dan Sastra Indonesia 2026" loading="lazy" decoding="async" />
           </div>
-          <div class="story-identity"><h3>Laluna Azhra</h3></div>
+          <div class="story-identity"><h3>Laluna Azahra</h3></div>
         </div>
         <div class="story-copy">
           <blockquote>
@@ -217,47 +217,58 @@
 
 <!-- venue -->
 <section class="venue section-wrap" id="lokasi">
-  <div class="venue-head">
-    <h2>
-      Sampai jumpa
-      <br />
-      <em>di Palembang.</em>
-    </h2>
-  </div>
-  <div class="venue-frame reveal">
-    <iframe title="Peta Bima Sakti Convention Center Palembang"
-      src="https://www.google.com/maps?q=Bima+Sakti+Convention+Center%2C+Kebun+Bunga%2C+Kec.+Sukarami%2C+Kota+Palembang%2C+Sumatera+Selatan+30961&z=16&output=embed" loading="lazy"
-      referrerpolicy="no-referrer-when-downgrade" allowfullscreen ></iframe>
-  </div>
-  <div class="venue-address">
-    <div>
-      <b>Bima Sakti Convention Center</b>
-      <span>
-        Kebun Bunga, Kec. Sukarami, Kota Palembang, Sumatera Selatan 30961
-      </span>
+  <div class="venue-panel reveal">
+    <div class="venue-snow-trim" aria-hidden="true">
+      <img class="venue-snow venue-snow-corner" src="{{ url_for('static', filename='into-theme/panel-snow-corner.png') }}" alt="" />
+      <img class="venue-snow venue-snow-drape-a" src="{{ url_for('static', filename='into-theme/panel-snow-drape-a.png') }}" alt="" />
+      <img class="venue-snow venue-snow-drape-b" src="{{ url_for('static', filename='into-theme/panel-snow-drape-user-v4.png') }}" alt="" />
+      <img class="venue-snow venue-snow-drape-c" src="{{ url_for('static', filename='into-theme/panel-snow-drape-user-v4.png') }}" alt="" />
     </div>
-    <a class="button button-dark"
-      href="https://www.google.com/maps/search/?api=1&amp;query=Bima+Sakti+Convention+Center%2C+Kebun+Bunga%2C+Kec.+Sukarami%2C+Kota+Palembang%2C+Sumatera+Selatan+30961"
-      target="_blank" rel="noreferrer">
-      <span class="ice-button-text">Lihat peta</span>
-      <span>↗</span>
-    </a>
+    <div class="venue-head">
+      <h2>
+        <span class="venue-heading-line">Sampai jumpa</span>
+        <br />
+        <span class="venue-heading-line">di Palembang.</span>
+      </h2>
+    </div>
+    <div class="venue-frame reveal">
+      <iframe title="Peta Bima Sakti Convention Center Palembang"
+        src="https://www.google.com/maps?q=Bima+Sakti+Convention+Center%2C+Kebun+Bunga%2C+Kec.+Sukarami%2C+Kota+Palembang%2C+Sumatera+Selatan+30961&z=16&output=embed" loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    </div>
+    <div class="venue-address">
+      <div>
+        <b>Bima Sakti Convention Center</b>
+        <span>
+          Kebun Bunga, Kec. Sukarami, Kota Palembang, Sumatera Selatan 30961
+        </span>
+      </div>
+      <a class="button button-dark"
+        href="https://www.google.com/maps/search/?api=1&amp;query=Bima+Sakti+Convention+Center%2C+Kebun+Bunga%2C+Kec.+Sukarami%2C+Kota+Palembang%2C+Sumatera+Selatan+30961"
+        target="_blank" rel="noreferrer">
+        <span class="ice-button-text">Google Maps</span>
+      </a>
+    </div>
   </div>
 </section>
 
 <!-- partnership -->
 <section class="partnership section-wrap" id="partnership">
   <div class="partnership-panel reveal">
-    <span class="partnership-badge">In Partnership With</span>
+    <div class="partnership-snow-trim" aria-hidden="true">
+      <img class="partnership-snow-corner" src="{{ url_for('static', filename='into-theme/panel-snow-corner.png') }}" alt="" />
+      <img class="partnership-snow-top" src="{{ url_for('static', filename='into-theme/panel-snow-drape-a.png') }}" alt="" />
+      <img class="partnership-snow-bottom-left" src="{{ url_for('static', filename='into-theme/panel-snow-drape-b.png') }}" alt="" />
+      <img class="partnership-snow-bottom-right" src="{{ url_for('static', filename='into-theme/panel-snow-drape-c.png') }}" alt="" />
+    </div>
+    <span class="partnership-title-tab"><span>In Partnership With</span></span>
     <div class="partnership-company">
-      <img class="emirates-logo" src="{{ url_for('assets', filename='emirates-logo.png') }}" alt="Emirates" width="960" height="666" loading="lazy" decoding="async"/>
-      <h2></h2>
+      <img class="ruangguru-logo" src="{{ url_for('assets', filename='ruangguru-logo.jpg') }}" alt="Ruangguru" width="400" height="400" loading="lazy" decoding="async"/>
     </div>
     <div class="partnership-description">
-      <span class="partnership-label">TENTANG EMIRATES</span>
+      <span class="partnership-label">TENTANG RUANGGURU</span>
       <p>
-        Lorem, ipsum dolor sit amet consectetur adipisicing elit. Dolorum omnis consequuntur nesciunt nihil, corrupti
-        accusantium saepe laborum iste obcaecati, quam, esse sunt voluptas delectus perferendis!
+        Ruangguru sebagai layanan bimbingan belajar nomor 1 di Indonesia penyedia akses pembelajaran berbasis teknologi, termasuk kelas virtual, platform ujian online, video belajar pembelajaran, marketplace les private, dan lainnya. Sejak 2014 kualitas soal yang telah dipercaya oleh 45.000.000 pengguna tentu dapat mendukung Sobat InTO dalam memperjuangkan PTN impian!
       </p>
     </div>
   </div>
@@ -267,5 +278,3 @@
 <section class="closing-banner" aria-label="Songsong Pijar Harapan, Amerta Asa Meraih Impian">
   <img src="{{ url_for('static', filename='into-theme/tagline.png') }}" alt="Songsong Pijar Harapan, Amerta Asa Meraih Impian" width="965" height="145" loading="lazy" decoding="async" />
 </section>
-
-\r\n

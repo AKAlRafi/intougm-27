@@ -24,6 +24,7 @@ from into_store import (LEGACY_PACKAGE_ALIASES, PACKAGE_PHASES, PACKAGES, _phase
 load_dotenv(dotenv_path=Path(__file__).resolve().with_name(".env"), override=False)
 
 app = Flask(__name__)
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 app.secret_key = os.environ.get("FLASK_SECRET_KEY") or ""
 if not app.secret_key:
