@@ -230,10 +230,23 @@
     revealTargets.add(section);
   });
   if ("IntersectionObserver" in window) {
+    let lastRevealScrollY = window.scrollY;
+    let revealScrollDirection = 0;
+    window.addEventListener("scroll", () => {
+      const currentScrollY = window.scrollY;
+      if (currentScrollY !== lastRevealScrollY) {
+        revealScrollDirection = currentScrollY > lastRevealScrollY ? 1 : -1;
+        lastRevealScrollY = currentScrollY;
+      }
+    }, { passive: true });
     const observer = new IntersectionObserver(
       (entries) =>
         entries.forEach((entry) => {
-          entry.target.classList.toggle("is-visible", entry.isIntersecting);
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+          } else if (revealScrollDirection < 0) {
+            entry.target.classList.remove("is-visible");
+          }
         }),
       { threshold: 0.02 },
     );

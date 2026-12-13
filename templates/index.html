@@ -26,7 +26,7 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='warna.css', v='20261128-ux1') }}"
     />
-    <link rel="stylesheet" href="{{ url_for('static', filename='into-theme.css', v='20261213-menu-snow-cap-remove1') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='into-theme.css', v='20261213-intro-ice-ticket-uncrop') }}" />
   </head>
   <body
     data-auth-view="{{ auth_view }}"
@@ -89,7 +89,7 @@
           <a href="mailto:tickyintougm27@gmail.com">tickyintougm27@gmail.com</a>
           <p>Kamu punya pertanyaan? Hubungi:</p>
           <a href="tel:+6282160100992">Ammar (+6282160100992)</a>
-          <a href="tel:+6285381994088">Luna (+6285381994088)</a>
+          <a href="tel:+6285840989634">Laluna (+6285840989634)</a>
         </div>
       </div>
       <div class="footer-right">
@@ -109,17 +109,16 @@
     </footer>
     {% include "sections/dialogs.html" %}
     <script src="{{ url_for('static', filename='ui-feedback.js', v='20261128-1') }}" defer></script>
-    <script src="{{ url_for('static', filename='app.js', v='20261213-section-reveal1') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20261213-section-reveal-directional') }}" defer></script>
     <script>
       (() => {
         const layer = document.querySelector('.into-snowfall-container');
         if (!layer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const random = (min, max) => min + Math.random() * (max - min);
-        const makeFlake = (index) => {
+        const makeFlake = () => {
           const flake = document.createElement('span');
-          const icon = index >= 40;
-          flake.className = `snow-particle ${icon ? 'snow-image' : 'snow-soft'}`;
-          const size = icon ? [14, 18, 24, 28][Math.floor(random(0, 4))] : random(4, 10);
+          flake.className = 'snow-particle snow-image';
+          const size = [14, 18, 24, 28][Math.floor(random(0, 4))];
           flake.style.setProperty('--snow-left', `${random(0, 100)}%`);
           flake.style.setProperty('--snow-size', `${size}px`);
           flake.style.setProperty('--snow-delay', `${-random(1, 15)}s`);
@@ -127,7 +126,7 @@
           flake.style.setProperty('--snow-sway', `${random(-55, 55)}px`);
           layer.appendChild(flake);
         };
-        for (let i = 0; i < 55; i += 1) makeFlake(i);
+        for (let i = 0; i < 41; i += 1) makeFlake();
       })();
     </script>
   </body>
