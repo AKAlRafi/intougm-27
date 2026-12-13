@@ -840,15 +840,16 @@ html,body,*{scrollbar-color:#275A78 #fff;scrollbar-width:thin}
 #checkout-modal::-webkit-scrollbar-thumb:hover,#payment-modal::-webkit-scrollbar-thumb:hover,#success-modal::-webkit-scrollbar-thumb:hover{background:#741B34!important;background-clip:padding-box!important}
 
 /* Keep checkout content and its scrollbar inside the ticket's inner frame. */
-.ice-modal.checkout-modal{box-sizing:border-box!important;max-height:min(90vh,850px)!important;padding:0!important;overflow:hidden!important}
+.ice-modal.checkout-modal,.ice-modal.payment-modal{box-sizing:border-box!important;max-height:min(90vh,850px)!important;padding:0!important;overflow:hidden!important}
 #checkout-modal>.checkout-modal-scroll{position:relative;z-index:1;box-sizing:border-box;width:auto;max-height:calc(min(90vh,850px) - 68px);margin:34px 34px 34px 34px;padding:30px 18px 34px;overflow:auto;overflow-x:hidden;scrollbar-color:#981D3D transparent;scrollbar-width:thin;scrollbar-gutter:stable}
-#checkout-modal>.checkout-modal-scroll::-webkit-scrollbar,#checkout-modal .checkout-participants::-webkit-scrollbar{width:9px;height:9px}
-#checkout-modal>.checkout-modal-scroll::-webkit-scrollbar-track,#checkout-modal .checkout-participants::-webkit-scrollbar-track{background:transparent!important}
-#checkout-modal>.checkout-modal-scroll::-webkit-scrollbar-thumb,#checkout-modal .checkout-participants::-webkit-scrollbar-thumb{background:#981D3D!important;border:2px solid transparent!important;border-radius:999px!important;background-clip:padding-box!important}
-#checkout-modal>.checkout-modal-scroll::-webkit-scrollbar-thumb:hover,#checkout-modal .checkout-participants::-webkit-scrollbar-thumb:hover{background:#741B34!important;background-clip:padding-box!important}
+#payment-modal>.payment-modal-scroll{position:relative;z-index:1;box-sizing:border-box;width:auto;max-height:calc(min(90vh,850px) - 68px);margin:34px;padding:30px 18px 34px;overflow:auto;overflow-x:hidden;scrollbar-color:#981D3D transparent;scrollbar-width:thin;scrollbar-gutter:stable}
+#checkout-modal>.checkout-modal-scroll::-webkit-scrollbar,#checkout-modal .checkout-participants::-webkit-scrollbar,#payment-modal>.payment-modal-scroll::-webkit-scrollbar{width:9px;height:9px}
+#checkout-modal>.checkout-modal-scroll::-webkit-scrollbar-track,#checkout-modal .checkout-participants::-webkit-scrollbar-track,#payment-modal>.payment-modal-scroll::-webkit-scrollbar-track{background:transparent!important}
+#checkout-modal>.checkout-modal-scroll::-webkit-scrollbar-thumb,#checkout-modal .checkout-participants::-webkit-scrollbar-thumb,#payment-modal>.payment-modal-scroll::-webkit-scrollbar-thumb{background:#981D3D!important;border:2px solid transparent!important;border-radius:999px!important;background-clip:padding-box!important}
+#checkout-modal>.checkout-modal-scroll::-webkit-scrollbar-thumb:hover,#checkout-modal .checkout-participants::-webkit-scrollbar-thumb:hover,#payment-modal>.payment-modal-scroll::-webkit-scrollbar-thumb:hover{background:#741B34!important;background-clip:padding-box!important}
 #checkout-modal .checkout-participants{scrollbar-color:#981D3D transparent;scrollbar-width:thin;scrollbar-gutter:stable}
 #checkout-modal #checkout-form>button[type=submit]{box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:0!important}
-@media(max-width:520px){#checkout-modal>.checkout-modal-scroll{max-height:calc(90vh - 54px);margin:27px;padding:24px 14px 30px}}
+@media(max-width:520px){#checkout-modal>.checkout-modal-scroll,#payment-modal>.payment-modal-scroll{max-height:calc(90vh - 54px);margin:27px;padding:24px 14px 30px}}
 
 /* Keep account-verification screens in the same blue winter style as registration. */
 body.verify-page{min-height:100vh!important;padding:24px!important;background-color:#071827!important;background-image:linear-gradient(180deg,rgba(7,24,39,.56),rgba(7,24,39,.78)),url("into-theme/hero-winter-clean.png")!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;color:#eaf7fd!important}

@@ -911,7 +911,6 @@ def _create_account(data):
             ),
             render_template(
                 "emails/verify.html", name=name, verify_url=link,
-                curtain_url=_app_url("static", filename="into-theme/email-curtain.svg"),
             ),
         )
     except RuntimeError as exc:
@@ -1010,7 +1009,6 @@ def resend_verification():
                 f"Buka tautan ini dalam {PENDING_REGISTRATION_TTL_MINUTES} menit untuk mengaktifkan akunmu: {link}",
                 render_template(
                     "emails/verify.html", name=user["full_name"], verify_url=link,
-                    curtain_url=_app_url("static", filename="into-theme/email-curtain.svg"),
                 ),
             )
         except RuntimeError as exc:
@@ -1746,7 +1744,6 @@ def _create_tickets_and_email(order_id):
                     order=order,
                     group_url=group_url,
                     contact=contact,
-                    curtain_url=_app_url("static", filename="into-theme/email-curtain.svg"),
                 ),
             )
             with _db() as db:
