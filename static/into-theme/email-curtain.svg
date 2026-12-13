@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="92" height="184" viewBox="0 0 92 184" fill="none">
+  <defs>
+    <linearGradient id="cloth" x1="0" y1="0" x2="92" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#741B34"/><stop offset=".14" stop-color="#B52B4C"/><stop offset=".28" stop-color="#871B37"/>
+      <stop offset=".45" stop-color="#D2485C"/><stop offset=".6" stop-color="#8F1D3A"/><stop offset=".76" stop-color="#C0324E"/><stop offset=".9" stop-color="#75182F"/><stop offset="1" stop-color="#A72543"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="18" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F28B79" stop-opacity=".48"/><stop offset=".42" stop-color="#4F1026" stop-opacity=".12"/><stop offset="1" stop-color="#4F1026" stop-opacity=".48"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#cloth)" d="M0 0h92v184H0z"/>
+  <path fill="url(#fold)" d="M7 0h13v184H7zM31 0h12v184H31zM56 0h12v184H56zM79 0h9v184h-9z"/>
+  <path stroke="#FFD98A" stroke-opacity=".78" stroke-width="2" d="M4 0v184M88 0v184"/>
+  <path stroke="#FFD98A" stroke-opacity=".36" d="M25 0v184M50 0v184M74 0v184"/>
+</svg>

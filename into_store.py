@@ -885,7 +885,10 @@ def _create_account(data):
                 f"Halo {name}, buka tautan ini dalam {PENDING_REGISTRATION_TTL_MINUTES} menit "
                 f"untuk mengaktifkan akunmu: {link}"
             ),
-            render_template("emails/verify.html", name=name, verify_url=link),
+            render_template(
+                "emails/verify.html", name=name, verify_url=link,
+                curtain_url=_app_url("static", filename="into-theme/email-curtain.svg"),
+            ),
         )
     except RuntimeError as exc:
         current_app.logger.exception("Verification email delivery failed")
@@ -981,7 +984,10 @@ def resend_verification():
                 email,
                 "Aktifkan akun InTO UGM 2027",
                 f"Buka tautan ini dalam {PENDING_REGISTRATION_TTL_MINUTES} menit untuk mengaktifkan akunmu: {link}",
-                render_template("emails/verify.html", name=user["full_name"], verify_url=link),
+                render_template(
+                    "emails/verify.html", name=user["full_name"], verify_url=link,
+                    curtain_url=_app_url("static", filename="into-theme/email-curtain.svg"),
+                ),
             )
         except RuntimeError as exc:
             current_app.logger.exception("Verification resend failed")
@@ -1709,6 +1715,7 @@ def _create_tickets_and_email(order_id):
                     order=order,
                     group_url=group_url,
                     contact=contact,
+                    curtain_url=_app_url("static", filename="into-theme/email-curtain.svg"),
                 ),
             )
             with _db() as db:
