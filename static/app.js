@@ -224,22 +224,24 @@
       }
     });
   });
+  const revealTargets = new Set(document.querySelectorAll(".reveal"));
+  document.querySelectorAll("main > section").forEach((section) => {
+    section.classList.add("section-reveal");
+    revealTargets.add(section);
+  });
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
       (entries) =>
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
+          entry.target.classList.toggle("is-visible", entry.isIntersecting);
         }),
-      { threshold: 0.14 },
+      { threshold: 0.02 },
     );
-    document.querySelectorAll(".reveal").forEach((item, index) => {
+    [...revealTargets].forEach((item, index) => {
       item.style.setProperty("--reveal-delay", `${(index % 4) * 100}ms`);
       observer.observe(item);
     });
-  } else document.querySelectorAll(".reveal").forEach((item) => item.classList.add("is-visible"));
+  } else revealTargets.forEach((item) => item.classList.add("is-visible"));
 
   async function logoutAccount() {
     try {

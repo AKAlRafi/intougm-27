@@ -42,6 +42,7 @@ LEGACY_PACKAGE_ALIASES = {
     "Belimo": "Circle",
 }
 PACKAGE_PHASES = ("Early Bird", "Presale", "Normal", "Flashsale", "Sosialisasi")
+TICKET_NOT_FOR_SALE = "Belum Dijual"
 PHASE_DEFAULT_PRICES = {
     "Early Bird": {"Single": 38000, "Duo": 0, "Trio": 108000, "Circle": 0},
     "Presale": {"Single": 45000, "Duo": 80000, "Trio": 0, "Circle": 0},
@@ -194,7 +195,7 @@ def init_store(app):
         );
         CREATE TABLE IF NOT EXISTS ticket_pricing_settings (
           id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL DEFAULT 'manual',
-          manual_phase TEXT NOT NULL DEFAULT 'Normal'
+          manual_phase TEXT NOT NULL DEFAULT 'Belum Dijual'
         );
         CREATE TABLE IF NOT EXISTS ticket_phase_prices (
           phase TEXT NOT NULL, package TEXT NOT NULL, price INTEGER NOT NULL,
@@ -348,7 +349,7 @@ def init_store(app):
                     (canonical_row["id"],),
                 ).fetchone()
             db.execute("DELETE FROM school_referrals WHERE id=?", (alias["id"],))
-        db.execute("INSERT OR IGNORE INTO ticket_pricing_settings(id,mode,manual_phase) VALUES(1,'manual','Normal')")
+        db.execute("INSERT OR IGNORE INTO ticket_pricing_settings(id,mode,manual_phase) VALUES(1,'manual','Belum Dijual')")
         for phase in PACKAGE_PHASES:
             for package_name, package in PACKAGES.items():
                 db.execute("""INSERT OR IGNORE INTO ticket_phase_prices(phase,package,price)
@@ -363,6 +364,20 @@ def init_store(app):
                 db.execute("""INSERT OR IGNORE INTO voucher_discount_settings
                     (referral_type,package,discount_amount) VALUES(?,?,NULL)""",
                     (referral_type, package_name))
+        sales_hold_migration = db.execute(
+            "SELECT 1 FROM app_migrations WHERE name='default_ticket_sales_hold_v1'"
+        ).fetchone()
+        if not sales_hold_migration:
+            current_pricing = db.execute(
+                "SELECT mode FROM ticket_pricing_settings WHERE id=1"
+            ).fetchone()
+            if current_pricing and current_pricing["mode"] == "manual":
+                db.execute(
+                    "UPDATE ticket_pricing_settings SET manual_phase=? WHERE id=1",
+                    (TICKET_NOT_FOR_SALE,),
+                )
+            db.execute("INSERT INTO app_migrations(name,applied_at) VALUES(?,?)",
+                       ("default_ticket_sales_hold_v1", datetime.now(timezone.utc).isoformat()))
         package_label_migration = db.execute(
             "SELECT 1 FROM app_migrations WHERE name='normalize_package_labels_v1'"
         ).fetchone()
@@ -664,6 +679,15 @@ def ticket_pricing(db, now=None):
     else:
         phase, mode = settings["manual_phase"], settings["mode"]
     manual_phase = phase
+    if mode == "manual" and phase == TICKET_NOT_FOR_SALE:
+        return {
+            "phase": TICKET_NOT_FOR_SALE, "mode": mode, "manual_phase": manual_phase,
+            "prices": {name: 0 for name in PACKAGES},
+            "referral_prices": {kind: {name: 0 for name in PACKAGES} for kind in ("school", "ba")},
+            "schedule_active": True, "tickets_available": False,
+        }
+    if phase not in PACKAGE_PHASES:
+        phase = "Normal"
     now = now or datetime.now(timezone.utc)
     schedule_active = mode != "automatic"
     if mode == "automatic":
@@ -695,7 +719,7 @@ def ticket_pricing(db, now=None):
             referral_prices[row["referral_type"]][row["package"]] = row["price"]
     return {"phase": phase, "mode": mode, "manual_phase": manual_phase,
             "prices": prices, "referral_prices": referral_prices,
-            "schedule_active": schedule_active}
+            "schedule_active": schedule_active, "tickets_available": True}
 
 
 def _phase_datetime_local(value):
@@ -1199,6 +1223,9 @@ def start_package(package_name):
     package_name = LEGACY_PACKAGE_ALIASES.get(package_name, package_name)
     if package_name not in PACKAGES:
         return redirect(url_for("home", _anchor="paket"))
+    with _db() as db:
+        if not ticket_pricing(db)["tickets_available"]:
+            return redirect(url_for("home", _anchor="paket"))
     session["pending_package"] = package_name
     user_id = session.get("user_id")
     if user_id:
@@ -1476,6 +1503,8 @@ def validate_voucher():
         return jsonify(message="Paket ini belum tersedia. Pilih paket yang ada di halaman tiket."), 400
     with _db() as db:
         pricing = ticket_pricing(db)
+        if not pricing["tickets_available"]:
+            return jsonify(message="Penjualan tiket belum dibuka."), 400
         base_price = pricing["prices"][package_name]
         if base_price <= 0:
             return jsonify(message="Paket ini tidak tersedia pada fase harga yang sedang aktif."), 400
@@ -1544,6 +1573,8 @@ def create_order():
     with _db() as db:
         db.execute("BEGIN IMMEDIATE")
         pricing = ticket_pricing(db)
+        if not pricing["tickets_available"]:
+            return jsonify(message="Penjualan tiket belum dibuka."), 400
         base_price = pricing["prices"][package_name]
         if base_price <= 0:
             return jsonify(message="Paket ini tidak tersedia pada fase harga yang sedang aktif."), 400

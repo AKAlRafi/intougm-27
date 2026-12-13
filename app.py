@@ -14,7 +14,7 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from werkzeug.utils import secure_filename
-from into_store import (LEGACY_PACKAGE_ALIASES, PACKAGE_PHASES, PACKAGES, _phase_datetime_local,
+from into_store import (LEGACY_PACKAGE_ALIASES, PACKAGE_PHASES, PACKAGES, TICKET_NOT_FOR_SALE, _phase_datetime_local,
                         JAKARTA, _hash_password, ba_mission_progress,
                         csrf_required, init_store,
                         login_required, store as store_blueprint, public_base_url, ticket_pricing)
@@ -123,7 +123,7 @@ DEV_EDITABLE_COLUMNS = {
     },
     "ticket_pricing_settings": {
         "mode": ("select", ("manual", "automatic")),
-        "manual_phase": ("select", PACKAGE_PHASES),
+        "manual_phase": ("select", (*PACKAGE_PHASES, TICKET_NOT_FOR_SALE)),
     },
     "ticket_phase_prices": {
         "price": ("integer", (0, 100_000_000)), "starts_at": ("text_optional", 40),
@@ -1153,8 +1153,12 @@ def dashboard_admin():
 def save_ticket_pricing():
     mode = request.form.get("mode", "")
     manual_phase = request.form.get("manual_phase", "")
-    if mode not in {"manual", "automatic"} or manual_phase not in PACKAGE_PHASES:
+    allowed_manual_phases = (*PACKAGE_PHASES, TICKET_NOT_FOR_SALE)
+    if mode not in {"manual", "automatic"} or manual_phase not in allowed_manual_phases:
         flash("Pilih mode dan fase harga yang valid.", "error")
+        return redirect(url_for("dashboard_admin"))
+    if mode == "automatic" and manual_phase == TICKET_NOT_FOR_SALE:
+        flash("Mode otomatis memerlukan fase harga cadangan yang sedang dijual.", "error")
         return redirect(url_for("dashboard_admin"))
     phase_values = {}
     try:
@@ -1229,7 +1233,10 @@ def submit_order():
         return jsonify(message="Paket ini belum tersedia. Pilih paket yang ada di halaman tiket."), 400
     db = _dashboard_db()
     try:
-        if ticket_pricing(db)["prices"][fields["paket"]] <= 0:
+        pricing = ticket_pricing(db)
+        if not pricing["tickets_available"]:
+            return jsonify(message="Penjualan tiket belum dibuka."), 400
+        if pricing["prices"][fields["paket"]] <= 0:
             return jsonify(message="Paket ini tidak tersedia pada fase harga yang sedang aktif."), 400
     finally:
         db.close()

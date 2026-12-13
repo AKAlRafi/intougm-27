@@ -4,15 +4,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet" />
   <title>Dashboard Admin - InTO UGM 2027</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-pricefix1') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='into-dashboard.css', v='20261206-8') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin-dashboard.css', v='20261213-bw-serif1') }}" />
 </head>
 
-<body class="dashboard-page">
+<body class="dashboard-page admin-dashboard">
   <header class="dash-nav"><a class="dash-brand" href="/" aria-label="InTO UGM 2027 beranda"><img src="{{ url_for('static', filename='into-theme/into-wordmark.png') }}" alt="InTO UGM 2027" /></a>
     <nav><a href="/">Beranda</a><a href="/dashboard-admin" aria-current="page">Dashboard Admin</a><a
         href="/dashboard-admin/ba">Daftar Brand Ambassador</a></nav>
@@ -55,8 +53,10 @@
           <label>Fase aktif manual / cadangan<select name="manual_phase">{% for phase in phase_names %}
               <option value="{{ phase }}" {{ 'selected' if pricing.manual_phase==phase }}>{{ phase }}</option>
               {% endfor %}
+              <option value="Belum Dijual" {{ 'selected' if pricing.manual_phase=='Belum Dijual' }}>Belum Dijual</option>
             </select></label>
         </div>
+        <p class="pricing-help">Pilih “Belum Dijual” pada mode manual untuk menyembunyikan semua paket sampai tanggal penjualan ditetapkan.</p>
         <div class="pricing-phase-grid">
           {% for phase in phase_names %}<fieldset class="pricing-phase">
             <legend>{{ phase }}</legend>
@@ -173,13 +173,13 @@
   <script src="{{ url_for('static', filename='ui-feedback.js', v='20261128-1') }}" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
-    const palette = ['#80ddf9', '#8bb9ff', '#baa7ff', '#ffca83', '#75e0c4', '#ff93ae', '#c9e887', '#efa7ff'];
+    const palette = ['#000000', '#ffffff', '#000000', '#ffffff', '#000000', '#ffffff', '#000000', '#ffffff'];
     const schools = {{ schools| tojson }}; const packages = {{ packages| tojson }}; const referrals = {{ referral| tojson }};
-    const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#c5dce7', usePointStyle: true, padding: 18 } } } };
-    if (document.querySelector('#schoolsChart')) new Chart(document.querySelector('#schoolsChart'), { type: 'bar', data: { labels: schools.map(x => x.school), datasets: [{ label: 'Peserta lunas', data: schools.map(x => x.buyers), backgroundColor: palette, borderRadius: 7 }] }, options: { ...base, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { color: '#8ba7b7', precision: 0 }, grid: { color: 'rgba(158,222,247,.1)' } }, y: { ticks: { color: '#c5dce7' }, grid: { display: false } } } } });
-    if (document.querySelector('#packagesChart')) new Chart(document.querySelector('#packagesChart'), { type: 'doughnut', data: { labels: packages.map(x => x.package), datasets: [{ data: packages.map(x => x.orders), backgroundColor: palette, borderColor: '#102b3e', borderWidth: 4 }] }, options: { ...base, cutout: '66%' } });
-    new Chart(document.querySelector('#paymentChart'), { type: 'doughnut', data: { labels: ['Sudah dibayar', 'Belum dibayar', 'Status lainnya'], datasets: [{ data: [{{ payment.get('PAID', {}).get('orders', 0) }}, {{ payment.get('PENDING', {}).get('orders', 0) }},{{ payment.get('OTHER', {}).get('orders', 0) }}], backgroundColor: ['#75e0c4', '#ffca83', '#8ba7b7'], borderColor: '#102b3e', borderWidth: 4}]}, options: { ...base, cutout: '72%' }});
-    if (document.querySelector('#referralChart')) new Chart(document.querySelector('#referralChart'), { type: 'doughnut', data: { labels: referrals.map(x => x.source), datasets: [{ data: referrals.map(x => x.orders), backgroundColor: palette, borderColor: '#102b3e', borderWidth: 4 }] }, options: { ...base, cutout: '66%' } });
+    const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#000000', usePointStyle: true, padding: 18 } } } };
+    if (document.querySelector('#schoolsChart')) new Chart(document.querySelector('#schoolsChart'), { type: 'bar', data: { labels: schools.map(x => x.school), datasets: [{ label: 'Peserta lunas', data: schools.map(x => x.buyers), backgroundColor: '#000000', borderRadius: 0 }] }, options: { ...base, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { color: '#000000', precision: 0 }, grid: { color: '#000000' } }, y: { ticks: { color: '#000000' }, grid: { display: false } } } } });
+    if (document.querySelector('#packagesChart')) new Chart(document.querySelector('#packagesChart'), { type: 'doughnut', data: { labels: packages.map(x => x.package), datasets: [{ data: packages.map(x => x.orders), backgroundColor: palette, borderColor: '#000000', borderWidth: 1 }] }, options: { ...base, cutout: '66%' } });
+    new Chart(document.querySelector('#paymentChart'), { type: 'doughnut', data: { labels: ['Sudah dibayar', 'Belum dibayar', 'Status lainnya'], datasets: [{ data: [{{ payment.get('PAID', {}).get('orders', 0) }}, {{ payment.get('PENDING', {}).get('orders', 0) }},{{ payment.get('OTHER', {}).get('orders', 0) }}], backgroundColor: ['#000000', '#ffffff', '#999999'], borderColor: '#000000', borderWidth: 1}]}, options: { ...base, cutout: '72%' }});
+    if (document.querySelector('#referralChart')) new Chart(document.querySelector('#referralChart'), { type: 'doughnut', data: { labels: referrals.map(x => x.source), datasets: [{ data: referrals.map(x => x.orders), backgroundColor: palette, borderColor: '#000000', borderWidth: 1 }] }, options: { ...base, cutout: '66%' } });
   </script>
 </body>
 

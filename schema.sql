@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS vouchers (
 CREATE TABLE IF NOT EXISTS ticket_pricing_settings (
   id INTEGER PRIMARY KEY CHECK(id=1),
   mode TEXT NOT NULL DEFAULT 'manual',
-  manual_phase TEXT NOT NULL DEFAULT 'Normal'
+  manual_phase TEXT NOT NULL DEFAULT 'Belum Dijual'
 );
 
 CREATE TABLE IF NOT EXISTS ticket_phase_prices (

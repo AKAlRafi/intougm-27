@@ -136,6 +136,7 @@
   <div class="packages-head">
     <h2>Paket TO</h2>
   </div>
+  {% if pricing.tickets_available %}
   <div class="package-grid">
     {% for package, size in [('Single', 1), ('Duo', 2), ('Trio', 3), ('Circle', 5)] %}
     {% if pricing.prices[package] %}
@@ -149,6 +150,11 @@
     {% endif %}
     {% endfor %}
   </div>
+  {% else %}
+  <div class="package-notice" role="status">
+    <h3>Coming Soon</h3>
+  </div>
+  {% endif %}
 </section>
 
 <!-- stories -->

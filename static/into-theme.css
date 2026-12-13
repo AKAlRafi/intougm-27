@@ -168,12 +168,15 @@ body button:disabled{opacity:.56;filter:saturate(.55);transform:none;cursor:not-
 
 /* Paket TO: latar panel merah dan kartu tiket disusun vertikal. */
 .packages.section-wrap{position:relative;z-index:999;isolation:isolate;overflow:visible!important;width:min(700px,calc(100% - 32px));max-width:none;margin-inline:auto;padding:clamp(34px,5vw,58px) 18px;border:0!important;border-radius:26px!important;background:linear-gradient(180deg,#4584A5 0%,#73A9C4 45%,#C8E1EF 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.52),inset 0 -2px 0 rgba(255,255,255,.24),0 18px 42px rgba(14,58,83,.24)!important;color:#0E3A53}
-.packages.section-wrap::before{display:block!important;content:"";position:absolute;inset:-20px -22px 0;z-index:1;pointer-events:none;background-image:url("into-theme/panel-snow-corner.png"),url("into-theme/panel-snow-drape-a.png");background-repeat:no-repeat;background-position:left 8px top 4px,right calc(4% + 14px) top 4px;background-size:clamp(130px,18vw,220px) auto,clamp(140px,19vw,230px) auto}
+.packages.section-wrap::before{display:block!important;content:"";position:absolute;inset:-8px -22px 0;z-index:1;pointer-events:none;background-image:url("into-theme/panel-snow-corner.png"),url("into-theme/panel-snow-drape-a.png");background-repeat:no-repeat;background-position:left 8px top 14px,right calc(4% + 14px) top 14px;background-size:clamp(100px,15vw,170px) auto,clamp(110px,16vw,180px) auto}
 .packages-head,.package-grid{position:relative;z-index:2}
 .packages-head{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto 30px;text-align:center}
 .packages-head h2{color:#0E3A53!important;background:linear-gradient(180deg,#0E3A53 0%,#0E3A53 24%,#275A78 48%,#FFFFFF 100%)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:1.2px #0E3A53!important;text-shadow:0 2px 0 rgba(14,58,83,.2),0 4px 8px rgba(14,58,83,.28)!important}
 .packages-head p{margin:0;color:#69423a!important}
 .package-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;width:min(100%,560px);margin-inline:auto}
+.package-notice{position:relative;z-index:2;width:min(100%,560px);margin:0 auto;padding:12px 0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:center;color:#0E3A53}
+.package-notice h3{margin:0;color:#0E3A53!important;font-size:clamp(22px,2.4vw,30px)}
+.package-notice p{margin:0;color:#173f59!important}
 .package-card{position:relative;min-height:0;aspect-ratio:2.65/1;padding:16px 6% 16px 35%!important;border:0!important;border-radius:0!important;background:url("into-theme/ticket.png") center/100% 100% no-repeat!important;box-shadow:none!important;color:#72172b!important;backdrop-filter:none!important;justify-content:center}
 .package-card:hover{transform:translateY(-2px);box-shadow:none!important}
 .package-card h3{margin:0 0 3px!important;color:#72172b!important;font-size:clamp(20px,1.8vw,24px)!important;line-height:1.15!important}
@@ -184,7 +187,7 @@ body button:disabled{opacity:.56;filter:saturate(.55);transform:none;cursor:not-
 .packages .package-link .ice-button-text{color:#ffe69c!important;-webkit-text-fill-color:#ffe69c!important}
 .packages .package-link::after{display:none!important}
 .packages .package-link:hover{padding-inline:20px!important;border-color:#5c1023!important;background:#911a34!important;color:#fff4d4!important;box-shadow:0 4px 0 rgba(86,13,31,.3)!important;transform:translateY(-1px)}
-@media(max-width:700px){.packages.section-wrap{width:calc(100% - 20px);padding:32px 12px 38px}.packages.section-wrap::before{inset:-12px -12px 0;background-position:left 5px top 2px,right calc(4.5% + 6px) top 2px;background-size:clamp(92px,28vw,145px) auto,clamp(100px,29vw,155px) auto}.package-grid{gap:10px!important;width:100%}.package-card{aspect-ratio:auto;min-height:236px;padding:18px 12px 16px 34%!important}.package-card>p:not(.package-price){font-size:11px;line-height:1.35;margin-bottom:8px}.packages .package-link{min-width:96px;min-height:34px;padding:6px 14px!important;font-size:12px!important}.packages .package-link:hover{padding-inline:14px!important}}
+@media(max-width:700px){.packages.section-wrap{width:calc(100% - 20px);padding:32px 12px 38px}.packages.section-wrap::before{inset:-2px -12px 0;background-position:left 5px top 10px,right calc(4.5% + 6px) top 10px;background-size:clamp(70px,22vw,110px) auto,clamp(76px,23vw,115px) auto}.package-grid{gap:10px!important;width:100%}.package-card{aspect-ratio:auto;min-height:236px;padding:18px 12px 16px 34%!important}.package-card>p:not(.package-price){font-size:11px;line-height:1.35;margin-bottom:8px}.packages .package-link{min-width:96px;min-height:34px;padding:6px 14px!important;font-size:12px!important}.packages .package-link:hover{padding-inline:14px!important}}
 
 /* Baskerville + outlined color grading from the PDF palette. */
 :root{--font:"Libre Baskerville",Baskerville,Georgia,serif;--display:"Libre Baskerville",Baskerville,Georgia,serif}
@@ -704,6 +707,31 @@ footer .footer-social:hover{transform:translateY(-3px);background:#fff!important
 footer .copyright{font-size:10px;color:#f1f8ff!important}
 @media(max-width:768px){footer{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;aspect-ratio:16/9;padding:0 16px 22px!important}footer .footer-left{align-items:center;gap:10px;text-align:center}footer .footer-brand .brand-logo{height:38px}footer .footer-contact{align-items:center;gap:3px;font-size:10px;line-height:1.4}footer .footer-contact p,footer .footer-description{font-size:10px;line-height:1.4}footer .footer-right{align-items:center;gap:9px;padding-left:0;border-left:0;text-align:center}footer .footer-description{max-width:180px}footer .footer-social-links{justify-content:center;gap:8px}footer .footer-social{width:34px!important;height:34px!important;min-height:34px!important;border-radius:10px!important}footer .footer-social i{font-size:16px}footer .copyright{font-size:9px}}
 
+/* Keep the motto text inside its ribbon on narrow screens. */
+@media(max-width:768px){.closing-banner{justify-content:flex-end;width:calc(100% - 32px);margin:24px 16px 32px auto;transform:translate(2vw,14px)}.closing-banner img{width:82%;max-height:none}}
+
+/* Mobile navigation snow cap, event button alignment, and footer spacing. */
+@media(max-width:768px){
+  .topbar .menu-toggle::after{display:none!important;content:none!important;background:none!important}
+  .topbar .menu-toggle::before{display:none!important;content:none!important;background:none!important}
+  .topbar .menu-toggle:hover,.topbar .menu-toggle:focus-visible{background:#164b6a!important;border-color:#79b8d0!important;color:#fff!important}
+  .journey-head .journey-event-button,.journey-head .journey-event-button:hover{align-self:center!important;margin:10px auto 0!important;transform:none!important}
+  .closing-banner{justify-content:center!important;margin:24px auto -96px!important;transform:translateY(18px)}
+  footer{padding:0 4px 16px!important;column-gap:4px!important}
+  footer::before{background-size:100% 112%;background-position:center bottom}
+  footer .footer-left{align-items:flex-start!important;text-align:left!important}
+  footer .footer-right{align-items:flex-end!important;text-align:right!important}
+  footer .footer-brand{align-self:flex-start}
+  footer .footer-contact{align-items:flex-start!important;text-align:left!important}
+  footer .footer-description{max-width:100%!important;text-align:right!important}
+  footer .footer-social-links{justify-content:flex-end!important}
+}
+
+/* Reveal every page section on entry and return it below the viewport on exit. */
+.section-reveal{opacity:0;translate:0 34px;transition:opacity .65s ease,translate .65s cubic-bezier(.2,.7,.2,1);transition-delay:0ms}
+.section-reveal.is-visible{opacity:1;translate:0 0}
+@media(prefers-reduced-motion:reduce){.section-reveal,.reveal{opacity:1!important;translate:none!important;transform:none!important;transition:none!important}}
+
 /* Overlapping, staggered stones hide the seam; larger end clusters thicken both corners. */
 .hero{position:relative;z-index:1;overflow:visible!important}
 .hero::after{display:none!important;content:none!important}
@@ -745,8 +773,8 @@ main>section:not(.hero){margin-block:0!important;padding-block:var(--site-sectio
 /* A small bouncing carnival wheel sits beside the archive heading. */
 .archive{position:relative;isolation:isolate;overflow:visible!important}
 .archive-heading,.archive-gallery{position:relative;z-index:1}
-.archive-carnival{position:absolute;z-index:0;top:calc(var(--site-section-gap) - 28px);right:calc(50% - 50vw);display:block;width:clamp(230px,19vw,310px);height:auto;transform-origin:50% 100%;animation:archiveTentSway 3.2s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(14,58,83,.17));pointer-events:none}
-@keyframes archiveTentSway{0%,100%{transform:rotate(-3deg) translateY(0) scaleY(1)}25%{transform:rotate(-.5deg) translateY(-3px) scaleY(1.015)}50%{transform:rotate(3deg) translateY(1px) scaleY(.97)}75%{transform:rotate(.5deg) translateY(-2px) scaleY(1.02)}}
+.archive-carnival{position:absolute;z-index:0;top:calc(var(--site-section-gap) - 78px);right:calc(50% - 50vw);display:block;width:clamp(230px,19vw,310px);height:auto;transform:scaleX(-1);transform-origin:50% 100%;animation:archiveTentSway 3.2s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(14,58,83,.17));pointer-events:none}
+@keyframes archiveTentSway{0%,100%{transform:scaleX(-1) rotate(-3deg) translateY(0) scaleY(1)}25%{transform:scaleX(-1) rotate(-.5deg) translateY(-3px) scaleY(1.015)}50%{transform:scaleX(-1) rotate(3deg) translateY(1px) scaleY(.97)}75%{transform:scaleX(-1) rotate(.5deg) translateY(-2px) scaleY(1.02)}}
 @media(max-width:768px){.archive-carnival{display:none}}
 @media(prefers-reduced-motion:reduce){.archive-carnival{animation:none}}
 
@@ -799,7 +827,7 @@ html,body,*{scrollbar-color:#275A78 #fff;scrollbar-width:thin}
 #guest-star-modal .modal-x::before,#guest-star-modal .modal-x::after{display:none!important;content:none!important;background:none!important}
 #guest-star-modal .guest-star-photo{position:relative;overflow:visible!important;background:transparent!important}
 #guest-star-modal .guest-star-photo img{position:relative;z-index:1;filter:none!important}
-#guest-star-modal .guest-star-question{position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);color:#f5fbff;font-family:var(--display)!important;font-size:clamp(100px,20vw,172px);font-weight:700;line-height:1;-webkit-text-stroke:3px #275A78;text-shadow:0 4px 16px rgba(7,24,39,.7);pointer-events:none}
+#guest-star-modal .guest-star-question{position:absolute;z-index:2;top:60%;left:50%;transform:translate(-50%,-50%);color:#f5fbff;font-family:var(--display)!important;font-size:clamp(100px,20vw,172px);font-weight:700;line-height:1;-webkit-text-stroke:3px #275A78;text-shadow:0 4px 16px rgba(7,24,39,.7);pointer-events:none}
 /* Lift labels slightly on the rounded snow buttons so they sit optically centered. */
 .topbar .nav-links>.nav-auth .ice-button-text,.topbar .profile-pill .ice-button-text,.packages .package-link .ice-button-text,#auth-modal .auth-tabs a .ice-button-text,#auth-modal .modal-form button[type=submit] .ice-button-text{transform:translateY(-2px)}
 
@@ -823,7 +851,7 @@ html,body,*{scrollbar-color:#275A78 #fff;scrollbar-width:thin}
 
 /* Keep account-verification screens in the same blue winter style as registration. */
 body.verify-page{min-height:100vh!important;padding:24px!important;background-color:#071827!important;background-image:linear-gradient(180deg,rgba(7,24,39,.56),rgba(7,24,39,.78)),url("into-theme/hero-winter-clean.png")!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;color:#eaf7fd!important}
-body.verify-page .verify-result-panel{position:relative;isolation:isolate;box-sizing:border-box;width:min(560px,calc(100vw - 32px));padding:clamp(30px,5vw,46px);overflow:visible;border:2px solid rgba(235,248,255,.78);border-radius:28px;background:linear-gradient(180deg,#4584A5 0%,#73A9C4 48%,#A9D0E3 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 22px 48px rgba(7,24,39,.38);color:#0E3A53}
+body.verify-page .verify-result-panel{position:relative;isolation:isolate;box-sizing:border-box;width:min(560px,calc(100vw - 32px));padding:clamp(30px,5vw,46px);overflow:visible;border:2px solid rgba(235,248,255,.78);border-radius:28px;background:linear-gradient(180deg,#4584A5 0%,#73A9C4 45%,#C8E1EF 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 22px 48px rgba(7,24,39,.38);color:#0E3A53}
 body.verify-page .verify-result-panel::before,body.verify-page .verify-result-panel::after{position:absolute;z-index:2;display:block;content:"";background-repeat:no-repeat;background-size:100% 100%;pointer-events:none}
 body.verify-page .verify-result-panel::before{top:-12px;left:-6px;width:clamp(90px,16vw,150px);height:clamp(90px,16vw,150px);background-image:url("into-theme/panel-snow-corner.png")}
 body.verify-page .verify-result-panel::after{top:-13px;right:4%;width:clamp(110px,18vw,170px);height:clamp(48px,8vw,72px);background-image:url("into-theme/panel-snow-drape-a.png")}
