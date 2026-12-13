@@ -285,7 +285,7 @@ def init_store(app):
         if "active" not in school_price_columns:
             db.execute("ALTER TABLE school_referral_prices ADD COLUMN active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))")
         for stage_setting in (
-            ("Stage 1", "2026-12-04T00:00:00+07:00", "2026-12-30T23:59:59+07:00"),
+            ("Stage 1", "2026-12-15T00:00:00+07:00", "2026-12-30T23:59:59+07:00"),
             ("Stage 2", "2027-01-01T00:00:00+07:00", "2027-01-09T23:59:59+07:00"),
             ("Stage 3", "2027-01-10T00:00:00+07:00", "2027-01-21T23:59:59+07:00"),
         ):
@@ -428,14 +428,14 @@ def init_store(app):
                        (migration_time,))
         missions = [
             ("stage-1-quest-1", "Stage 1", "Ajak teman mendaftar dengan kode BA",
-             "Ajak sebanyak mungkin teman mendaftar paket InTO menggunakan kode khusus Brand Ambassador. Setiap teman yang membayar menambah progres Menuju Tiket Gratis. Penilaian berdasarkan jumlah teman yang diajak, bukan target minimum. Simpan bukti pembelian teman untuk dikumpulkan.", 1,
-             "2026-12-04T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "", 0),
+             "Ajak 5 teman berbeda dari sekolah yang sama untuk mendaftar paket InTO menggunakan kode khusus Brand Ambassador dan menyelesaikan pembayaran. Sistem menghitung pembayaran secara otomatis; bukti tidak perlu diunggah.", 1,
+             "2026-12-15T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "", 0),
             ("stage-1-quest-2", "Stage 1", "Sebarkan poster dan konten Early Bird",
              "Sebarkan poster Early Bird, konten/Reels, dan broadcast. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm. Gunakan akun utama yang terbuka dan memiliki foto profil. Sertakan #InTOUGM2027 #EkspedisiKiranaBoreal #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Kirim screenshot bukti dari setiap platform minimal 12 jam setelah dibagikan dan sertakan waktu unggah. Materi tersedia di tautan Drive Stage 1.", 2,
-             "2026-12-04T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 0),
+             "2026-12-15T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 0),
             ("stage-1-quest-3", "Stage 1", "Buat video promosi Early Bird",
              "Buat video maksimal 90 detik. Ikuti Instagram @ikagamass_ugm dan TikTok @intougm, mention akun Instagram dan/atau TikTok tersebut, gunakan akun utama yang terbuka, dan hindari konten SARA, provokatif, pornografi, politik, atau menyesatkan. Minta persetujuan penanggung jawab Stage 1 sebelum publikasi. Cantumkan hashtag #InTOUGM2027 #EkspedisiKiranaBoreal #AyoDaftarInTO #TryoutAsik #TryoutUTBK #Tryout #TryoutSMA #TryoutPalembang. Sertakan tautan video dan screenshot dari semua platform; screenshot minimal 12 jam setelah unggah dan menunjukkan waktunya. Materi tersedia di Drive Stage 1.", 3,
-             "2026-12-04T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 1),
+             "2026-12-15T00:00:00+07:00", "2026-12-30T23:59:59+07:00", "https://bit.ly/Stage1BrandAmbassadorInTOUGM2027", 1),
             ("stage-2-quest-1", "Stage 2", "Ajak teman mendaftar dengan kode BA",
              "Ajak sebanyak mungkin teman mendaftar paket InTO menggunakan kode khusus Brand Ambassador. Setiap teman yang membayar menambah progres Menuju Tiket Gratis. Penilaian berdasarkan jumlah teman yang diajak, bukan target minimum. Simpan bukti pembelian teman untuk dikumpulkan.", 4,
              "2027-01-01T00:00:00+07:00", "2027-01-09T23:59:59+07:00", "", 0),
@@ -486,14 +486,13 @@ def init_store(app):
         auto_referral_migration = db.execute(
             "SELECT 1 FROM app_migrations WHERE name='ba_referral_missions_auto_v1'"
         ).fetchone()
+        auto_referral_description = (
+            "Ajak 5 teman berbeda dari sekolah yang sama untuk mendaftar paket InTO menggunakan kode referral BA-mu. "
+            "Sistem otomatis menghitung teman yang memakai kode BA dan menyelesaikan pembayaran selama Stage ini; "
+            "bukti tidak perlu diunggah. Target quest adalah 5 pembayaran dari pengguna berbeda pada setiap Stage. "
+            "Progres menuju tiket gratis dihitung dari penyelesaian semua quest per Stage."
+        )
         if not auto_referral_migration:
-            auto_referral_description = (
-                "Ajak sebanyak mungkin teman mendaftar paket InTO menggunakan kode referral BA-mu. "
-                "Sistem otomatis menghitung teman yang memakai kode BA dan menyelesaikan pembayaran "
-                "selama Stage ini; bukti tidak perlu diunggah. Target misi adalah 3 pembeli lunas pada "
-                "Stage 1 dan Stage 2, serta 4 pembeli lunas pada Stage 3. Progres menuju tiket gratis dihitung dari penyelesaian "
-                "semua misi per Stage, bukan dari target 10 pembeli."
-            )
             for mission_key in ("stage-1-quest-1", "stage-2-quest-1", "stage-3-quest-1"):
                 db.execute(
                     "UPDATE ba_missions SET description=?,link_required=0 WHERE mission_key=?",
@@ -501,6 +500,19 @@ def init_store(app):
                 )
             db.execute(
                 "INSERT INTO app_migrations(name,applied_at) VALUES('ba_referral_missions_auto_v1',?)",
+                (datetime.now(timezone.utc).isoformat(),),
+            )
+        five_referral_target_migration = db.execute(
+            "SELECT 1 FROM app_migrations WHERE name='ba_referral_target_five_per_stage_v1'"
+        ).fetchone()
+        if not five_referral_target_migration:
+            for mission_key in ("stage-1-quest-1", "stage-2-quest-1", "stage-3-quest-1"):
+                db.execute(
+                    "UPDATE ba_missions SET description=? WHERE mission_key=?",
+                    (auto_referral_description, mission_key),
+                )
+            db.execute(
+                "INSERT INTO app_migrations(name,applied_at) VALUES('ba_referral_target_five_per_stage_v1',?)",
                 (datetime.now(timezone.utc).isoformat(),),
             )
         stage1_open_migration = db.execute(
@@ -514,6 +526,16 @@ def init_store(app):
                        (stage1_start,))
             db.execute("INSERT INTO app_migrations(name,applied_at) VALUES(?,?)",
                        ("ba_stage1_open_early_v1", datetime.now(timezone.utc).isoformat()))
+        stage1_dec15_migration = db.execute(
+            "SELECT 1 FROM app_migrations WHERE name='ba_stage1_start_dec15_v1'"
+        ).fetchone()
+        if not stage1_dec15_migration:
+            stage1_start = "2026-12-15T00:00:00+07:00"
+            db.execute("UPDATE ba_stage_settings SET start_at=? WHERE stage='Stage 1'", (stage1_start,))
+            db.execute("UPDATE ba_missions SET starts_at=? WHERE stage='Stage 1' AND is_active=1",
+                       (stage1_start,))
+            db.execute("INSERT INTO app_migrations(name,applied_at) VALUES(?,?)",
+                       ("ba_stage1_start_dec15_v1", datetime.now(timezone.utc).isoformat()))
         order_columns = {row[1] for row in db.execute("PRAGMA table_info(orders)")}
         if "sheets_synced_at" not in order_columns:
             db.execute("ALTER TABLE orders ADD COLUMN sheets_synced_at TEXT")
@@ -763,6 +785,14 @@ def public_base_url():
         "tickyinto2027.pythonanywhere.com",
         "into2027.pythonanywhere.com",  # legacy deployment hostname
     }
+    canonical_hosts = {"intougm2027.com", "www.intougm2027.com"}
+
+    # Prefer the custom production domain for links generated by requests served
+    # on that domain, even when a copied deployment .env still names the old host.
+    if hostname in canonical_hosts:
+        configured_host = configured.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0].lower()
+        if not configured or configured_host in localhost_hosts | pythonanywhere_hosts | canonical_hosts:
+            return "https://www.intougm2027.com"
 
     # The deployment can accidentally inherit PUBLIC_BASE_URL=http://localhost:5000
     # from a copied local .env. Prefer the known public host in that case (or when
@@ -1201,12 +1231,21 @@ def me():
                    school=user["school"], role=user["role"])
 
 
-def _voucher(db, code, subtotal, package_name, phase):
+def _school_match_key(school):
+    return " ".join(str(school or "").split()).casefold()
+
+
+def _voucher(db, code, subtotal, package_name, phase, buyer_school=""):
     code = code.strip().upper()
     if not code:
         return "", 0, "", True
-    ba_code = db.execute("SELECT ba_user_id FROM ba_referral_codes WHERE code=? AND active=1", (code,)).fetchone()
+    ba_code = db.execute("""SELECT c.ba_user_id,u.school AS ba_school
+        FROM ba_referral_codes c JOIN users u ON u.id=c.ba_user_id
+        WHERE c.code=? COLLATE NOCASE AND c.active=1""", (code,)).fetchone()
     if ba_code:
+        if (not _school_match_key(buyer_school) or
+                _school_match_key(buyer_school) != _school_match_key(ba_code["ba_school"])):
+            return code, 0, "Kode referral BA hanya dapat digunakan oleh peserta dari sekolah yang sama.", False
         if phase in {"Early Bird", "Sosialisasi"}:
             return code, 0, "Kode referral BA mulai berlaku pada fase Presale.", False
         referral = db.execute("""SELECT price FROM ticket_phase_referral_prices
@@ -1271,7 +1310,7 @@ def ba_mission_progress(db, ba_user_id, *, now=None):
         "stage-2-quest-1": "Stage 2",
         "stage-3-quest-1": "Stage 3",
     }
-    referral_targets = {"Stage 1": 3, "Stage 2": 3, "Stage 3": 4}
+    referral_targets = {"Stage 1": 5, "Stage 2": 5, "Stage 3": 5}
     rows = [dict(row) for row in db.execute("""SELECT m.mission_key,m.stage,s.status,s.reviewed_at
         FROM ba_missions m LEFT JOIN ba_mission_submissions s
           ON s.mission_key=m.mission_key AND s.ba_user_id=?
@@ -1434,7 +1473,7 @@ def validate_voucher():
         base_price = pricing["prices"][package_name]
         if base_price <= 0:
             return jsonify(message="Paket ini tidak tersedia pada fase harga yang sedang aktif."), 400
-        owner = db.execute("SELECT role FROM users WHERE id=?", (session["user_id"],)).fetchone()
+        owner = db.execute("SELECT role,school FROM users WHERE id=?", (session["user_id"],)).fetchone()
         if owner and owner["role"] == "ba":
             discount_percent, approved_missions, mission_total = ba_discount_progress(db, session["user_id"])
             discount = base_price * discount_percent // 100
@@ -1447,7 +1486,8 @@ def validate_voucher():
                 message=f"Diskon akun BA saat ini {discount_percent}%.",
             )
         code, discount, message, valid = _voucher(
-            db, str(data.get("code", "")), base_price, package_name, pricing["phase"]
+            db, str(data.get("code", "")), base_price, package_name, pricing["phase"],
+            buyer_school=owner["school"] if owner else "",
         )
         if pricing["phase"] == "Sosialisasi" and not code:
             valid = False
@@ -1501,7 +1541,7 @@ def create_order():
         base_price = pricing["prices"][package_name]
         if base_price <= 0:
             return jsonify(message="Paket ini tidak tersedia pada fase harga yang sedang aktif."), 400
-        owner = db.execute("SELECT email,role FROM users WHERE id=? AND is_verified=1", (session["user_id"],)).fetchone()
+        owner = db.execute("SELECT email,role,school FROM users WHERE id=? AND is_verified=1", (session["user_id"],)).fetchone()
         if not owner:
             return jsonify(message="Sesi masukmu sudah berakhir. Masuk lagi untuk melanjutkan."), 401
         # Only the account email may receive the receipt for the registering purchaser.
@@ -1517,7 +1557,8 @@ def create_order():
             voucher_message = f"Diskon akun BA saat ini {discount_percent}%."
         else:
             code, discount, voucher_message, _voucher_valid = _voucher(
-                db, raw_code, base_price, package_name, pricing["phase"]
+                db, raw_code, base_price, package_name, pricing["phase"],
+                buyer_school=owner["school"],
             )
             if code and not _voucher_valid:
                 return jsonify(message=voucher_message or "Kode voucher tidak bisa digunakan."), 400

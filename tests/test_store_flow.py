@@ -267,6 +267,41 @@ class StoreFlowTests(unittest.TestCase):
         self.assertEqual(exhausted["message"], "Kuota voucher sudah habis.")
         self.assertEqual(exhausted["discount_amount"], 0)
 
+    def test_ba_referral_code_is_limited_to_the_ba_school(self):
+        self.register_and_login()
+        with self.app.app_context(), _db() as db:
+            ba_id = db.execute(
+                "INSERT INTO users(full_name,school,phone,email,password_hash,is_verified,role,created_at) "
+                "VALUES(?,?,?,?,?,1,'ba',?)",
+                ("BA Test", "SMA Negeri 2 Palembang", "+6281234567899", "ba@example.test",
+                 "test-hash", datetime.now(timezone.utc).isoformat()),
+            ).lastrowid
+            db.execute(
+                "INSERT INTO ba_referral_codes(code,ba_user_id,active,created_at) VALUES(?,?,1,?)",
+                ("BASEKOLAH", ba_id, datetime.now(timezone.utc).isoformat()),
+            )
+
+        rejected = self.post(
+            "/api/vouchers/validate", {"package": "Single", "code": "BASEKOLAH"}
+        ).get_json()
+        self.assertFalse(rejected["valid"])
+        self.assertEqual(rejected["discount_amount"], 0)
+        self.assertIn("sekolah yang sama", rejected["message"])
+
+        wrong_school_order, _ = self.create_order(
+            "Dewekan", voucher_code="BASEKOLAH"
+        )
+        self.assertEqual(wrong_school_order.status_code, 400)
+        self.assertIn("sekolah yang sama", wrong_school_order.get_json()["message"])
+
+        with self.app.app_context(), _db() as db:
+            db.execute("UPDATE users SET school=? WHERE id=?", (" SMA   NEGERI 1 PALEMBANG ", ba_id))
+        accepted = self.post(
+            "/api/vouchers/validate", {"package": "Single", "code": "BASEKOLAH"}
+        ).get_json()
+        self.assertTrue(accepted["valid"], accepted)
+        self.assertEqual(accepted["discount_amount"], 5000)
+
     def test_signed_settlement_is_idempotent_and_issues_unique_tickets(self):
         self.register_and_login()
         response, _midtrans = self.create_order("Betigo")

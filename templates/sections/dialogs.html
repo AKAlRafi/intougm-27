@@ -2,28 +2,26 @@
 <dialog
   class="ice-modal"
   id="auth-modal"
-  aria-labelledby="auth-title"
+  aria-label="Akun InTO UGM"
   {% if auth_view %}open{% endif %}
 >
+  <div class="auth-modal-scroll">
   <form method="dialog" class="modal-close-form">
     <button class="modal-x" type="submit" aria-label="Tutup">×</button>
   </form>
-
-  <span class="modal-kicker">AKUN INTO UGM 2027</span>
-  <h2 id="auth-title">Selamat datang,<br /><em>Sobat InTO.</em></h2>
 
   <div class="auth-tabs">
     <a
       href="{{ url_for('store.auth_page', view='login') }}"
       class="{% if auth_view != 'register' %}is-active{% endif %}"
       data-auth-tab="login"
-      >Masuk</a
+      ><span class="ice-button-text">Login</span></a
     >
     <a
       href="{{ url_for('store.auth_page', view='register') }}"
       class="{% if auth_view == 'register' %}is-active{% endif %}"
       data-auth-tab="register"
-      >Daftar</a
+      ><span class="ice-button-text">Daftar</span></a
     >
   </div>
 
@@ -63,8 +61,8 @@
     >
       {{ auth_notice if auth_view == 'login' else '' }}
     </p>
-    <button class="button button-dark" type="submit"><span class="ice-button-text">Masuk</span> <span>↗</span></button>
-    <button class="text-button" type="button" id="resend-verification">
+    <button class="button button-dark" type="submit"><span class="ice-button-text">Masuk</span></button>
+    <button class="text-button" type="button" id="resend-verification" hidden>
       Kirim ulang tautan verifikasi
     </button>
   </form>
@@ -85,7 +83,7 @@
     <label>
       Asal sekolah
       <input name="school_search" list="school-options" autocomplete="organization" required maxlength="140" placeholder="Ketik untuk mencari sekolah..." />
-      <small>Tulis nama sekolahmu di kolom ini jika tidak ada di daftar.</small>
+      <small>Tulis nama sekolahmu di kolom ini jika tidak ada di list.</small>
     </label>
     <label>
       No. WhatsApp / telepon
@@ -124,7 +122,7 @@
     <label class="consent-check">
       <input name="consent" type="checkbox" required />
       <span
-        >Saya setuju data ini digunakan untuk mengelola akun dan pendaftaran InTO UGM 2027.</span
+        >Saya menyetujui bahwa data yang telah saya masukkan di sini diperbolehkan untuk dikelola oleh para panitia untuk keperluan proses pendaftaran InTO UGM 2027.</span
       >
     </label>
     <p
@@ -135,11 +133,12 @@
       {{ auth_notice if auth_view == 'register' else '' }}
     </p>
     <button class="button button-dark register-submit" type="submit">
-      <span class="ice-button-text">Daftar</span><span aria-hidden="true">↗</span>
+      <span class="ice-button-text">Daftar</span>
     </button>
   </form>
 
   <datalist id="school-options"></datalist>
+  </div>
 </dialog>
 
 <dialog
@@ -168,10 +167,11 @@
   aria-labelledby="checkout-title"
 >
   <button class="modal-x" type="button" data-close="checkout-modal" aria-label="Tutup">×</button>
+  <div class="checkout-modal-scroll">
   <span class="modal-kicker">PEMESANAN TIKET</span>
   <h2 id="checkout-title">Paket <em id="checkout-package-name">Single</em></h2>
   <p class="modal-lead">
-    Isi data semua peserta. Setelah pembayaran, tiket akan dikirim ke alamat email masing-masing.
+    Setelah pembayaran, kode tiket dan link grup WhatsApp akan dikirim ke alamat email masing-masing.
   </p>
   <form id="checkout-form" method="post" action="/api/orders" data-ui-async>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
@@ -190,9 +190,10 @@
     </div>
     <p class="form-message" id="checkout-message" role="status"></p>
     <button class="button button-dark" type="submit">
-      <span class="ice-button-text">Lanjut bayar</span> <span>↗</span>
+      <span class="ice-button-text">Lanjut bayar</span>
     </button>
   </form>
+  </div>
 </dialog>
 
 <dialog
@@ -300,13 +301,14 @@
   aria-labelledby="guest-star-title"
 >
   <button class="modal-x" type="button" data-close="guest-star-modal" aria-label="Tutup">
-    x
+    X
   </button>
   <div class="guest-star-content">
     <div class="guest-star-photo">
-    <img src="{{ url_for('assets', filename='guest-star-mas-amba.png') }}" alt="" width="324" height="364" loading="lazy" decoding="async" />
+      <img src="{{ url_for('assets', filename='guest-star-mystery.png') }}" alt="Siluet misterius guest star InTO UGM" width="324" height="364" loading="lazy" decoding="async" />
+      <span class="guest-star-question" aria-hidden="true">?</span>
     </div>
     <h2 id="guest-star-title">Guest Star InTO UGM 2027!</h2>
-    <p class="guest-star-name">Mas Amba</p>
+    <p class="guest-star-name">Coming Soon</p>
   </div>
 </dialog>

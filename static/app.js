@@ -28,6 +28,7 @@
   const navAuth = document.querySelector("#nav-auth");
   const navRegister = document.querySelector("#nav-register");
   const navProfile = document.querySelector("#nav-profile");
+  const resendVerificationButton = document.querySelector("#resend-verification");
   let csrfToken = "";
   let account = null;
   let selectedPackage = "Single";
@@ -116,17 +117,16 @@
       .forEach((button) => button.classList.toggle("is-active", button.dataset.authTab === tab));
     document.querySelector("#login-form").hidden = tab !== "login";
     document.querySelector("#register-form").hidden = tab !== "register";
-    document.querySelector("#auth-title").innerHTML =
-      tab === "register"
-        ? "Buat akun,<br /><em>Sobat InTO.</em>"
-        : "Selamat datang,<br /><em>Sobat InTO.</em>";
   };
   const setAccount = (name, role = "") => {
     account = name ? { name, role: String(role || "").toLowerCase() } : null;
+    const greeting = document.querySelector("#nav-greeting");
+    const greetingName = document.querySelector("#nav-greeting-name");
+    greeting.hidden = !account;
+    greetingName.textContent = account?.name || "";
     navAuth.hidden = !!account;
     navRegister.hidden = !!account;
     navProfile.hidden = !account;
-    document.querySelector("#nav-profile-name").textContent = account?.name || "";
     let dashboardLink = document.querySelector(".nav-dashboard");
     if (account?.role === "ba" || account?.role === "admin" || account?.role === "dev") {
       if (!dashboardLink) {
@@ -205,11 +205,18 @@
       );
   }
   document.querySelectorAll(".archive-photo").forEach((item) => {
-    item.addEventListener("click", () =>
-      document
-        .querySelectorAll(".archive-photo")
-        .forEach((photo) => photo.classList.toggle("is-active", photo === item)),
-    );
+    item.addEventListener("click", () => {
+      const wasActive = item.classList.contains("is-active");
+      document.querySelectorAll(".archive-photo").forEach((photo) => {
+        const selected = photo === item && !wasActive;
+        photo.classList.toggle("is-active", selected);
+        photo.classList.toggle("is-collapsed", photo === item && wasActive);
+        if (photo !== item) photo.classList.remove("is-collapsed");
+        photo.setAttribute("aria-pressed", String(selected));
+      });
+    });
+    item.addEventListener("pointerleave", () => item.classList.remove("is-collapsed"));
+    item.addEventListener("blur", () => item.classList.remove("is-collapsed"));
     item.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -336,6 +343,7 @@
       // Keep the address handy so the user can request another link without
       // retyping it; registration itself never creates a logged-in session.
       document.querySelector("#login-form").elements.email.value = email;
+      resendVerificationButton.hidden = false;
       authModal.close();
       registrationSuccessModal.showModal();
     } catch (error) {
@@ -343,6 +351,7 @@
         setAuthTab("login");
         const loginForm = document.querySelector("#login-form");
         loginForm.elements.email.value = email;
+        resendVerificationButton.hidden = false;
         message(loginForm.querySelector(".form-message"), error.message, "error");
       } else {
         message(status, error.message, "error");
@@ -367,6 +376,7 @@
       const result = await api("/api/login", formData(form));
       await window.uiFeedback.flashButton(submitButton, "Berhasil!", 300);
       setAccount(result.name, result.user?.role);
+      resendVerificationButton.hidden = true;
       csrfToken = result.csrf_token;
       authModal.close();
       const packageToResume = pendingCheckoutPackage;
@@ -400,12 +410,13 @@
 
   function renderParticipants() {
     const people = document.querySelector("#checkout-participants");
+    const singleParticipant = sizes[selectedPackage] === 1;
+    people.classList.toggle("single-participant", singleParticipant);
     people.innerHTML = Array.from({ length: sizes[selectedPackage] }, (_, index) => {
       const n = index + 1;
-      const label = index === 0 ? "Pendaftar" : `Peserta ${n}`;
       return `
         <fieldset class="participant-card">
-          <legend>${label}${index === 0 ? " · pendaftar utama" : ""}</legend>
+          ${singleParticipant ? "" : `<legend>Pendaftar ${n}</legend>`}
           <label>
             Nama lengkap
             <input
@@ -420,7 +431,7 @@
             <input
               name="email-${n}"
               type="email"
-              ${n === 1 ? 'readonly aria-describedby="buyer-email-note"' : ""}
+              ${n === 1 ? "readonly" : ""}
               required
               maxlength="254"
             />
@@ -436,13 +447,6 @@
               placeholder="Contoh: 081234567890"
             />
           </label>
-          ${
-            n === 1
-              ? `<small class="buyer-email-note" id="buyer-email-note">
-                  Tiket pendaftar dikirim ke alamat email akunmu.
-                </small>`
-              : ""
-          }
         </fieldset>`;
     }).join("");
     document.querySelector("#checkout-total").textContent = money(prices[selectedPackage]);

@@ -53,3 +53,187 @@
 :root{--d-font:"Libre Baskerville",Baskerville,Georgia,serif;--d-display:"Libre Baskerville",Baskerville,Georgia,serif}
 .dashboard-page :is(h1,h2,h3,h4){background:linear-gradient(180deg,#fff 0%,#f7f4ed 42%,#79b8d0 100%)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:.6px #79b8d0;text-shadow:0 2px 0 rgba(5,18,34,.55),0 5px 18px rgba(0,0,0,.28)}
 .dashboard-page .light-surface :is(h1,h2,h3,h4){background:linear-gradient(180deg,#18374e 0%,#275a78 55%,#911639 100%)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:.7px #18374e}
+
+/* Brand Ambassador dashboard follows the blue ice panels on the public site. */
+.ba-dashboard{--d-text:#0E3A53;--d-muted:#275A78;min-height:100vh;color:#0E3A53!important;background:#dcecf4 url("into-theme/snow-ground-texture.png") center top/cover fixed!important;font-family:"Libre Baskerville",Baskerville,Georgia,serif!important}
+.ba-dashboard .dash-nav{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.04)),#4584A5!important;border-bottom:2px solid rgba(235,248,255,.82)!important;box-shadow:0 6px 18px rgba(14,58,83,.16)!important}
+.ba-dashboard .dash-nav nav a{color:#f5f2e8!important;text-shadow:0 1px 2px rgba(14,58,83,.24)}
+.ba-dashboard .dash-nav nav a:hover,.ba-dashboard .dash-nav nav [aria-current=page]{color:#fff!important}
+.ba-dashboard .dash-shell{margin-top:clamp(26px,4vw,48px);margin-bottom:clamp(48px,7vw,84px)}
+.ba-dashboard :is(.welcome-panel,.panel,.metric-card,.admin-view-note){position:relative;isolation:isolate;overflow:visible!important;border:2px solid rgba(235,248,255,.78)!important;border-radius:26px!important;background-image:url("into-theme/panel-snow-corner.png"),url("into-theme/panel-snow-drape-a.png"),linear-gradient(180deg,#4584A5 0%,#73A9C4 45%,#C8E1EF 100%)!important;background-repeat:no-repeat!important;background-position:left -5px top -4px,right 4% top -7px,center!important;background-size:clamp(76px,9vw,120px) auto,clamp(96px,10vw,140px) auto,100% 100%!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.52),inset 0 -2px 0 rgba(255,255,255,.24),0 16px 34px rgba(14,58,83,.2)!important;color:#0E3A53!important}
+.ba-dashboard .welcome-panel{padding:clamp(28px,4vw,46px)!important}
+.ba-dashboard .panel{padding:clamp(22px,3vw,34px)!important}
+.ba-dashboard .metric-card{padding:clamp(18px,2.3vw,26px)!important}
+.ba-dashboard :is(h1,h2,h3,h4){color:#0E3A53!important;background:none!important;-webkit-text-fill-color:#0E3A53!important;-webkit-text-stroke:0 transparent!important;text-shadow:0 1px 0 rgba(255,255,255,.38)!important}
+.ba-dashboard :is(p,small,label,.fine-print,.mission-help,.mission-window,.dash-foot,.rank-chip,.target-badge,.status-badge,.mission-status,.quest-count){color:#275A78!important}
+.ba-dashboard .eyebrow,.ba-dashboard .metric-card>span{color:#174C69!important}
+.ba-dashboard :is(.metric-card strong,.rank-chip b,.ba-progress-summary strong,.ba-stage-breakdown>li>span){color:#0E3A53!important}
+.ba-dashboard .rank-chip,.ba-dashboard .target-badge,.ba-dashboard .status-badge,.ba-dashboard .mission-status{border-color:rgba(235,248,255,.68)!important;background:rgba(235,248,255,.56)!important;color:#174C69!important}
+.ba-dashboard .progress-track{background:rgba(14,58,83,.18)!important}
+.ba-dashboard .progress-track span{background:linear-gradient(90deg,#275A78,#0E3A53)!important}
+.ba-dashboard :is(.mission-item,.activity-list li,.code-box,.link-box,.empty-state){border-color:rgba(235,248,255,.72)!important;background:rgba(235,248,255,.42)!important;color:#0E3A53!important}
+.ba-dashboard :is(input,select,textarea){color:#0E3A53!important;background:rgba(235,248,255,.88)!important;border-color:rgba(14,58,83,.32)!important}
+.ba-dashboard :is(input,select,textarea)::placeholder{color:#53758B!important}
+.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit]){padding:8px 20px!important;color:#0E3A53!important;background:url("into-theme/button-light-2.png") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:drop-shadow(0 3px 6px rgba(14,58,83,.2))!important}
+.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit])::after{display:none!important}
+.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit]):hover{color:#fff!important;background-image:url("into-theme/button-dark-2.png")!important;transform:translateY(-2px)}
+.ba-dashboard .reject{color:#fff!important;background-image:url("into-theme/button-dark-2.png")!important}
+.ba-dashboard .dash-foot{color:#275A78!important}
+@media(max-width:768px){.ba-dashboard .dash-shell{margin-top:18px}.ba-dashboard .welcome-panel{padding:22px 18px!important}.ba-dashboard .panel{padding:20px 16px!important}.ba-dashboard :is(.welcome-panel,.panel,.metric-card){border-radius:20px!important;background-size:76px auto,92px auto,100% 100%!important}}
+
+/* BA dashboard switches to the warm ticket palette on the cool snowfield. */
+.ba-dashboard{--d-text:#741b34;--d-muted:#76223a;color:#741b34!important;background:#eaf5fa!important}
+.ba-dashboard .dash-nav{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.04)),#4584A5!important}
+.dashboard-page.ba-dashboard :is(.welcome-panel,.panel,.metric-card,.admin-view-note){border:2px solid #981d3d!important;border-radius:24px!important;background-color:#FCE49C!important;background-image:linear-gradient(145deg,#FFF1C5 0%,#FCE49C 100%)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:cover!important;box-shadow:0 10px 24px rgba(94,22,45,.14)!important;color:#741b34!important}
+.ba-dashboard :is(h1,h2,h3,h4){color:#741b34!important;-webkit-text-fill-color:#741b34!important;-webkit-text-stroke:0 transparent!important;text-shadow:none!important}
+.ba-dashboard :is(p,small,label,.fine-print,.mission-help,.mission-window,.dash-foot,.rank-chip,.target-badge,.status-badge,.mission-status,.quest-count,.eyebrow,.metric-card>span,.metric-card strong,.rank-chip b,.ba-progress-summary strong,.ba-stage-breakdown>li>span){color:#741b34!important}
+.ba-dashboard a:not(.dash-brand){color:#8d1b3b!important}
+.ba-dashboard .rank-chip,.ba-dashboard .target-badge,.ba-dashboard .status-badge,.ba-dashboard .mission-status{border-color:#a72b49!important;background:rgba(255,232,165,.74)!important;color:#741b34!important}
+.ba-dashboard .progress-track{background:rgba(116,27,52,.18)!important}
+.ba-dashboard .progress-track span{background:linear-gradient(90deg,#bd405c,#741b34)!important}
+.ba-dashboard :is(.mission-item,.activity-list li,.code-box,.link-box,.empty-state){border:1px solid rgba(152,29,61,.46)!important;background:rgba(255,241,197,.82)!important;color:#741b34!important}
+.ba-dashboard :is(input,select,textarea){color:#741b34!important;background:rgba(255,244,207,.96)!important;border-color:rgba(152,29,61,.58)!important}
+.ba-dashboard :is(input,select,textarea)::placeholder{color:#9b5868!important}
+.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit]){color:#fff2c8!important;background:#8d1b3b!important;border:1px solid #74152e!important;border-radius:999px!important;box-shadow:0 3px 0 rgba(91,16,38,.2)!important;filter:none!important}
+.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit])::after{display:none!important}
+.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit]):hover{color:#fff8e1!important;background:#a82c49!important;border-color:#74152e!important;transform:translateY(-2px)}
+.ba-dashboard .reject{color:#fff8e1!important;background:#74152e!important}
+@media(max-width:768px){.dashboard-page.ba-dashboard :is(.welcome-panel,.panel,.metric-card,.admin-view-note){background-size:cover!important}}
+
+/* Fill the BA cards with the ticket's burgundy and remove leftover blue text. */
+.dashboard-page.ba-dashboard{--d-text:#FFF1C5;--d-muted:#FFE6A0;color:#FFF1C5!important}
+.dashboard-page.ba-dashboard :is(.welcome-panel,.panel,.metric-card,.admin-view-note){border:2px solid #FCE49C!important;border-radius:24px!important;background:#981D3D!important;background-image:linear-gradient(145deg,#A92343 0%,#86162F 100%)!important;box-shadow:0 10px 24px rgba(94,22,45,.2)!important;color:#FFF1C5!important}
+.dashboard-page.ba-dashboard :is(h1,h2,h3,h4,p,small,label,.fine-print,.mission-help,.mission-window,.dash-foot,.eyebrow,.metric-card>span,.metric-card strong,.rank-chip,.rank-chip span,.rank-chip b,.target-badge,.status-badge,.mission-status,.quest-count,.ba-progress-summary,.ba-progress-summary span,.ba-progress-summary strong,.ba-stage-breakdown,.ba-stage-breakdown li,.ba-stage-breakdown li span,.ba-stage-breakdown li small,.activity-list,.empty-state,.copy-status,.mission-guideline summary,.mission-guideline p,.mission-guideline a,.review-note,.evidence-link){color:#FFF1C5!important;-webkit-text-fill-color:#FFF1C5!important}
+.dashboard-page.ba-dashboard a:not(.dash-brand){color:#FFF1C5!important;-webkit-text-fill-color:#FFF1C5!important}
+.dashboard-page.ba-dashboard :is(.rank-chip,.target-badge,.status-badge,.mission-status,.mission-item,.activity-list li,.code-box,.link-box,.empty-state){border-color:rgba(252,228,156,.72)!important;background:rgba(91,16,38,.42)!important;color:#FFF1C5!important}
+.dashboard-page.ba-dashboard .progress-track{background:rgba(76,12,32,.5)!important}
+.dashboard-page.ba-dashboard .progress-track span{background:linear-gradient(90deg,#FCE49C,#E7BC65)!important}
+.dashboard-page.ba-dashboard :is(input,select,textarea){color:#FFF1C5!important;-webkit-text-fill-color:#FFF1C5!important;background:#74152E!important;border-color:rgba(252,228,156,.75)!important}
+.dashboard-page.ba-dashboard :is(input,select,textarea)::placeholder{color:#FFE6A0!important;-webkit-text-fill-color:#FFE6A0!important}
+.dashboard-page.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit]){color:#74152E!important;-webkit-text-fill-color:#74152E!important;background:#FCE49C!important;border-color:#E7BC65!important}
+.dashboard-page.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit]):hover{color:#5B1026!important;-webkit-text-fill-color:#5B1026!important;background:#FFF1C5!important}
+@media(max-width:768px){.dashboard-page.ba-dashboard :is(.welcome-panel,.panel,.metric-card,.admin-view-note){background:#981D3D!important;background-image:linear-gradient(145deg,#A92343 0%,#86162F 100%)!important}}
+
+/* Keep cream cards and place one tall burgundy field behind the whole dashboard. */
+.dashboard-page.ba-dashboard .dash-shell{position:relative!important;isolation:isolate;width:min(1236px,calc(100% - 36px))!important;margin:clamp(26px,4vw,48px) auto clamp(48px,7vw,84px)!important;padding:24px!important;border:0!important;border-radius:34px!important;background:linear-gradient(180deg,#A92343 0%,#981D3D 48%,#86162F 100%)!important;box-shadow:0 16px 36px rgba(94,22,45,.22)!important}
+.dashboard-page.ba-dashboard .dash-shell>*{position:relative;z-index:1}
+.dashboard-page.ba-dashboard :is(.welcome-panel,.panel,.metric-card,.admin-view-note){border:2px solid #981D3D!important;border-radius:24px!important;background:#FCE49C!important;background-image:linear-gradient(145deg,#FFF1C5 0%,#FCE49C 100%)!important;box-shadow:0 8px 20px rgba(94,22,45,.13)!important;color:#741B34!important}
+.dashboard-page.ba-dashboard :is(h1,h2,h3,h4,p,small,label,.fine-print,.mission-help,.mission-window,.dash-foot,.eyebrow,.metric-card>span,.metric-card strong,.rank-chip,.rank-chip span,.rank-chip b,.target-badge,.status-badge,.mission-status,.quest-count,.ba-progress-summary,.ba-progress-summary span,.ba-progress-summary strong,.ba-stage-breakdown,.ba-stage-breakdown li,.ba-stage-breakdown li span,.ba-stage-breakdown li small,.activity-list,.empty-state,.copy-status,.mission-guideline summary,.mission-guideline p,.mission-guideline a,.review-note,.evidence-link){color:#741B34!important;-webkit-text-fill-color:#741B34!important}
+.dashboard-page.ba-dashboard a:not(.dash-brand){color:#8D1B3B!important;-webkit-text-fill-color:#8D1B3B!important}
+.dashboard-page.ba-dashboard :is(.rank-chip,.target-badge,.status-badge,.mission-status,.mission-item,.activity-list li,.code-box,.link-box,.empty-state){border-color:rgba(152,29,61,.46)!important;background:rgba(255,241,197,.84)!important;color:#741B34!important}
+.dashboard-page.ba-dashboard .progress-track{background:rgba(116,27,52,.18)!important}
+.dashboard-page.ba-dashboard .progress-track span{background:linear-gradient(90deg,#BD405C,#741B34)!important}
+.dashboard-page.ba-dashboard :is(input,select,textarea){color:#741B34!important;-webkit-text-fill-color:#741B34!important;background:#FFF1C5!important;border-color:rgba(152,29,61,.58)!important}
+.dashboard-page.ba-dashboard :is(input,select,textarea)::placeholder{color:#9B5868!important;-webkit-text-fill-color:#9B5868!important}
+.dashboard-page.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit]){color:#FFF1C5!important;-webkit-text-fill-color:#FFF1C5!important;background:#8D1B3B!important;border-color:#74152E!important;border-radius:999px!important;box-shadow:0 3px 0 rgba(91,16,38,.2)!important}
+.dashboard-page.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit])::after{display:none!important}
+.dashboard-page.ba-dashboard :is(.dash-action,.review-button,.copy-button,.dev-table-tab,.dev-grid-actions button,.dev-reset button,button[type=submit]):hover{color:#FFF8E1!important;-webkit-text-fill-color:#FFF8E1!important;background:#A82C49!important;border-color:#74152E!important;transform:translateY(-2px)}
+@media(max-width:768px){.dashboard-page.ba-dashboard .dash-shell{width:calc(100% - 20px)!important;margin:18px auto 48px!important;padding:12px!important;border-radius:26px!important}}
+
+/* Use the official crest and keep the dashboard navigation neutral. */
+.dashboard-page.ba-dashboard .dash-brand img{width:76px;height:64px;object-fit:contain}
+.dashboard-page.ba-dashboard .dash-nav nav a,
+.dashboard-page.ba-dashboard .dash-nav nav a:visited,
+.dashboard-page.ba-dashboard .dash-nav nav a:hover,
+.dashboard-page.ba-dashboard .dash-nav nav a[aria-current="page"]{color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+/* Cream dashboard field with a red outline; red navbar with cream links. */
+.dashboard-page.ba-dashboard{background:#FFF1C5!important}
+.dashboard-page.ba-dashboard .dash-nav{background:#A92343!important;border-bottom:1px solid #74152E!important;box-shadow:0 8px 22px rgba(94,22,45,.18)!important}
+.dashboard-page.ba-dashboard .dash-shell{background:#FFF1C5!important;border:2px solid #981D3D!important;box-shadow:0 16px 36px rgba(94,22,45,.16)!important}
+.dashboard-page.ba-dashboard .dash-shell{background:#FFF1C5!important;background-image:none!important}
+.dashboard-page.ba-dashboard :is(.welcome-panel,.panel,.metric-card,.admin-view-note){background:#FFF1C5!important;background-image:none!important;border-color:#981D3D!important}
+.dashboard-page.ba-dashboard .admin-view-note b{color:#741B34!important;-webkit-text-fill-color:#741B34!important}
+
+/* Join dashboard sections into one table-like surface with shared dividers. */
+.dashboard-page.ba-dashboard .dash-shell{padding:0!important;border:1px solid #981D3D!important;border-radius:20px!important;overflow:hidden!important;box-shadow:none!important}
+.dashboard-page.ba-dashboard .dash-shell>.admin-view-note,
+.dashboard-page.ba-dashboard .dash-shell>.welcome-panel,
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid,
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#FFF1C5!important;background-image:none!important}
+.dashboard-page.ba-dashboard .dash-shell>.admin-view-note,
+.dashboard-page.ba-dashboard .dash-shell>.welcome-panel,
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid,
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid{border-bottom:1px solid #981D3D!important}
+.dashboard-page.ba-dashboard .dash-shell>.admin-view-note{padding:16px 24px!important}
+.dashboard-page.ba-dashboard .dash-shell>.welcome-panel{padding:34px 38px!important}
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid,
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0!important}
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid{margin:0!important}
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid>.metric-card,
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid>.panel{min-width:0;border:0!important;border-radius:0!important;box-shadow:none!important;background:#FFF1C5!important;background-image:none!important}
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid>.metric-card:first-child,
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid>.panel:first-child{border-right:1px solid #981D3D!important}
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid>.metric-card{padding:22px 28px!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid>.panel{padding:26px 28px!important}
+@media(max-width:768px){
+  .dashboard-page.ba-dashboard .dash-shell{padding:0!important}
+  .dashboard-page.ba-dashboard .dash-shell>.welcome-panel{padding:26px 20px!important}
+  .dashboard-page.ba-dashboard .dash-shell>.admin-view-note{padding:14px 18px!important}
+  .dashboard-page.ba-dashboard .dash-shell>.metric-grid,
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid{grid-template-columns:minmax(0,1fr)!important}
+  .dashboard-page.ba-dashboard .dash-shell>.metric-grid>.metric-card:first-child,
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid>.panel:first-child{border-right:0!important;border-bottom:1px solid #981D3D!important}
+}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.quest-panel{grid-column:2!important;grid-row:1 / span 2!important;border-right:0!important;border-left:1px solid #981D3D!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.activity-panel{grid-column:1!important;grid-row:1!important;border-right:0!important;border-bottom:1px solid #981D3D!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.referral-panel{grid-column:1!important;grid-row:2!important;border-right:0!important}
+@media(max-width:768px){
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid{grid-template-columns:minmax(0,1fr)!important}
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.quest-panel,
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.activity-panel,
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.referral-panel{grid-column:1!important;grid-row:auto!important;border-left:0!important;border-right:0!important}
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.activity-panel{border-bottom:1px solid #981D3D!important}
+}
+
+/* BA dashboard order: side-by-side progress, referral and buyer count, then a full-width horizontal mission rail. */
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid{grid-template-columns:minmax(0,1fr)!important}
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid>.metric-card{grid-column:1!important;border-right:0!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid)>.free-ticket-panel{grid-column:auto!important;border-left:1px solid #981D3D!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid)>.progress-panel{border-right:0!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.referral-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.referral-stats-grid>.referral-panel{border-right:1px solid #981D3D!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.referral-stats-grid>.referral-count-card{border:0!important;border-radius:0!important;box-shadow:none!important;background:#FFF1C5!important;background-image:none!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid{grid-template-columns:minmax(0,1fr)!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.quest-panel,
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.activity-panel{grid-column:1!important;grid-row:auto!important;border-left:0!important;border-right:0!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid.lower-grid>.quest-panel{border-bottom:1px solid #981D3D!important}
+.dashboard-page.ba-dashboard .quest-list{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(280px,32%)!important;grid-template-columns:none!important;gap:12px!important;overflow-x:auto!important;padding:2px 2px 12px!important;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain}
+.dashboard-page.ba-dashboard .quest-list>.mission-item{min-width:0;scroll-snap-align:start}
+@media(max-width:768px){
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid),
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid.referral-stats-grid{grid-template-columns:minmax(0,1fr)!important}
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid)>.progress-panel{border-right:0!important;border-bottom:1px solid #981D3D!important}
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid)>.free-ticket-panel{border-left:0!important}
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid.referral-stats-grid>.referral-panel{border-right:0!important;border-bottom:1px solid #981D3D!important}
+  .dashboard-page.ba-dashboard .quest-list{grid-auto-columns:minmax(260px,82vw)!important}
+}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid).ticket-referral-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid).ticket-referral-grid>.free-ticket-panel{grid-column:auto!important;border-right:1px solid #981D3D!important}
+
+/* Keep free-ticket progress beside the personal referral card. */
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid>.metric-card{grid-column:auto!important}
+.dashboard-page.ba-dashboard .dash-shell>.metric-grid>.metric-card:first-child{border-right:1px solid #981D3D!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid).ticket-referral-grid>.free-ticket-panel{border-left:0!important}
+.dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid).ticket-referral-grid>.referral-panel{border-right:0!important}
+.dashboard-page.ba-dashboard .referral-panel{display:block!important}
+.dashboard-page.ba-dashboard .referral-share-content{min-width:0}
+.dashboard-page.ba-dashboard .referral-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:14px}
+.dashboard-page.ba-dashboard .referral-heading-copy{min-width:0}
+.dashboard-page.ba-dashboard .referral-buyer-count{flex:0 1 220px;margin:3px 0 0;text-align:right;color:#741B34!important}
+.dashboard-page.ba-dashboard .referral-buyer-count>span{font-size:13px;font-weight:700;line-height:1.45;color:#741B34!important;-webkit-text-fill-color:#741B34!important}
+.dashboard-page.ba-dashboard .mission-stage{color:#981D3D!important;-webkit-text-fill-color:#981D3D!important}
+.dashboard-page.ba-dashboard .quest-panel,.dashboard-page.ba-dashboard .quest-list>.mission-item{box-shadow:none!important}
+.dashboard-page.ba-dashboard .activity-panel>.activity-list{display:block!important;min-height:170px;box-sizing:border-box;margin:16px 0 0;padding:12px;border:1px solid rgba(152,29,61,.46);border-radius:0;list-style:none}
+.dashboard-page.ba-dashboard .code-box code{color:#981D3D!important;-webkit-text-fill-color:#981D3D!important}
+@media(max-width:768px){
+  .dashboard-page.ba-dashboard .dash-shell>.metric-grid,
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid).ticket-referral-grid{grid-template-columns:minmax(0,1fr)!important}
+  .dashboard-page.ba-dashboard .dash-shell>.metric-grid>.metric-card:first-child{border-right:0!important;border-bottom:1px solid #981D3D!important}
+  .dashboard-page.ba-dashboard .dash-shell>.dash-grid:not(.lower-grid).ticket-referral-grid>.free-ticket-panel{border-right:0!important;border-bottom:1px solid #981D3D!important}
+  .dashboard-page.ba-dashboard .referral-heading{gap:10px}
+  .dashboard-page.ba-dashboard .referral-buyer-count{flex-basis:130px;font-size:11px}
+}

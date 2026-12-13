@@ -26,7 +26,7 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='warna.css', v='20261128-ux1') }}"
     />
-    <link rel="stylesheet" href="{{ url_for('static', filename='into-theme.css', v='20261212-63') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='into-theme.css', v='20261213-ticket-dialog8') }}" />
   </head>
   <body
     data-auth-view="{{ auth_view }}"
@@ -42,6 +42,7 @@
           src="{{ url_for('assets', filename='into-ugm-2027-logo.png') }}"
           alt=""
         />
+        <span class="brand-account-greeting" id="nav-greeting" {% if not user_name %}hidden{% endif %}>Halo, <b id="nav-greeting-name">{{ user_name }}</b></span>
       </a>
       <button class="menu-toggle" aria-label="Buka navigasi" aria-expanded="false">☰</button>
       <nav class="nav-links" aria-label="Navigasi utama">
@@ -67,8 +68,6 @@
           title="Keluar dari akun"
           hidden
         >
-          <span class="profile-dot"></span>
-          <b id="nav-profile-name" class="ice-button-text"></b>
           <span class="ice-button-text">Keluar</span>
         </button>
       </nav>
@@ -85,7 +84,6 @@
             src="{{ url_for('assets', filename='into-ugm-2027-logo.png') }}"
             alt=""
           />
-          <span class="brand-year">IKAGAMASS<br />InTO UGM 2027</span>
         </a>
         <div class="footer-contact">
           <a href="mailto:tickyintougm27@gmail.com">tickyintougm27@gmail.com</a>
@@ -107,12 +105,12 @@
             <i class="bi bi-twitter-x" aria-hidden="true"></i>
           </a>
         </nav>
-        <span class="copyright">© 2027 IKAGAMASS · InTO UGM</span>
+        <span class="copyright">© InTO UGM 2027</span>
       </div>
     </footer>
     {% include "sections/dialogs.html" %}
     <script src="{{ url_for('static', filename='ui-feedback.js', v='20261128-1') }}" defer></script>
-    <script src="{{ url_for('static', filename='app.js', v='20261130-schools2') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20261213-checkout-copy2') }}" defer></script>
     <script>
       (() => {
         const layer = document.querySelector('.into-snowfall-container');

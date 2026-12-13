@@ -204,6 +204,7 @@ def home():
         auth_email=session.pop("auth_email", ""),
         pending_package=session.pop("pending_package", ""),
         user_role=session.get("role", ""),
+        user_name=session.get("user_name", ""),
         pricing=pricing,
     )
 
