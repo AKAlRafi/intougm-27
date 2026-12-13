@@ -35,7 +35,7 @@
       const stageCount = row.querySelector("[data-stage-count]");
       const stageContribution = row.querySelector("[data-stage-contribution]");
       if (stageCount) stageCount.textContent = `${count}/${total} quest dikerjakan`;
-      if (stageContribution) stageContribution.textContent = `+${contribution}% progres · +${Math.floor(contribution / 2)}% diskon`;
+      if (stageContribution) stageContribution.textContent = `+${contribution}% progres, +${Math.floor(contribution / 2)}% diskon`;
     });
 
     const ticketProgress = Math.max(0, Math.min(100, Number(data.free_ticket_progress) || 0));

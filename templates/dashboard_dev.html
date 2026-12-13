@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet" />
-  <title>Developer Console · InTO UGM 2027</title>
+  <title>Developer Console - InTO UGM 2027</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css', v='20261128-pricefix1') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='dev-dashboard.css', v='20261129-school-referrals1') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='into-dashboard.css', v='20261206-8') }}" />
@@ -37,7 +37,7 @@
 
     <section class="panel dev-panel">
       <div class="panel-heading">
-        <div><p class="eyebrow">SQLITE · LIVE</p><h2>Tabel database</h2></div>
+        <div><p class="eyebrow">SQLITE / LIVE</p><h2>Tabel database</h2></div>
         <span class="target-badge">{{ table_stats|length }} tabel</span>
       </div>
       <p class="dev-help">Grid ini menampilkan kolom database secara langsung. Ubah sel yang bisa diedit, lalu tekan Simpan pada barisnya. Kolom sensitif dan data pesanan dilindungi.</p>
@@ -57,7 +57,7 @@
     <section class="panel dev-panel dev-record-panel">
       <div class="panel-heading">
         <div><p class="eyebrow">{{ selected_table|upper }}</p><h2>{{ table_title }}</h2></div>
-        <span class="target-badge">{% if selected_table == 'school_referrals' %}{{ result_count }} sekolah · A–Z{% elif selected_table == 'school_referral_prices' %}{{ result_count }} harga khusus · A–Z{% else %}Maks. 200 baris · ID naik{% endif %}</span>
+        <span class="target-badge">{% if selected_table == 'school_referrals' %}{{ result_count }} sekolah, A–Z{% elif selected_table == 'school_referral_prices' %}{{ result_count }} harga khusus, A–Z{% else %}Maks. 200 baris, ID naik{% endif %}</span>
       </div>
       {% if selected_table == 'users' %}
         <p class="dev-help">Ubah role akun di editor baris. Reset kata sandi berlaku langsung dan tidak memerlukan verifikasi email ulang. Kata sandi disimpan sebagai hash Argon2id, tidak pernah ditampilkan.</p>
@@ -95,7 +95,7 @@
             <input name="price" type="number" min="0" max="100000000" step="1" required placeholder="Contoh: 1000" />
           </label>
           <label>Status harga khusus
-            <select name="active"><option value="1">Aktif</option><option value="0">Nonaktif · pakai harga standar</option></select>
+            <select name="active"><option value="1">Aktif</option><option value="0">Nonaktif, pakai harga standar</option></select>
           </label>
           <button class="review-button approve" type="submit">Simpan harga</button>
         </form>
@@ -107,7 +107,7 @@
           <label>Brand Ambassador
             <select name="ba_user_id" required>
               <option value="">Pilih akun BA</option>
-              {% for ba in ba_accounts %}<option value="{{ ba.id }}">{{ ba.full_name }} · {{ ba.email }}</option>{% endfor %}
+              {% for ba in ba_accounts %}<option value="{{ ba.id }}">{{ ba.full_name }} - {{ ba.email }}</option>{% endfor %}
             </select>
           </label>
           <label>Kode baru <input name="code" type="text" minlength="4" maxlength="20" pattern="[A-Za-z0-9]{4,20}" required /></label>

@@ -153,7 +153,7 @@
       <article class="panel activity-panel">
         <h2>Peserta yang memakai kode referralmu</h2>
         <ul class="activity-list">{% for order in recent_orders %}<li><span
-              class="activity-icon">✓</span><span><b>{{ order.buyer_name }}</b><small>{{ order.package }} · {{ order.paid_at or 'Pembayaran lunas' }}</small></span><strong>Lunas</strong></li>{% endfor %}</ul>
+              class="activity-icon">✓</span><span><b>{{ order.buyer_name }}</b><small>{{ order.package }}, {{ order.paid_at or 'Pembayaran lunas' }}</small></span><strong>Lunas</strong></li>{% endfor %}</ul>
       </article>
     </section>
   </main>
@@ -175,7 +175,7 @@
       finally { window.setButtonLoading(button, false); }
     }));
   </script>
-  <script src="{{ url_for('static', filename='dashboard_missions.js', v='20261213-ba-ticket-progress5') }}" defer></script>
+  <script src="{{ url_for('static', filename='dashboard_missions.js', v='20261213-no-middle-dot') }}" defer></script>
 </body>
 
 </html>

@@ -1703,7 +1703,7 @@ def _create_tickets_and_email(order_id):
         try:
             _send_email(
                 person["email"],
-                "Tiket resmi InTO UGM 2027 · " + person["ticket_code"],
+                "Tiket resmi InTO UGM 2027 - " + person["ticket_code"],
                 (
                     f"Halo {person['full_name']}, pembayaranmu sudah diterima. "
                     f"Kode tiket InTO UGM 2027-mu: {person['ticket_code']}. "
