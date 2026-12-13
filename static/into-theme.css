@@ -614,7 +614,8 @@ html,body{overflow-x:clip!important}
 .ice-modal:is(.checkout-modal,.payment-modal,.success-modal) .modal-x{
   position:absolute!important;z-index:2!important;color:#741B34!important;-webkit-text-fill-color:#741B34!important;background:transparent!important;border:0!important;box-shadow:none!important
 }
-#checkout-modal>.modal-x{top:27px!important;right:44px!important}
+#checkout-modal>.modal-x{top:32px!important;right:50px!important;width:36px!important;height:36px!important;margin:0!important;padding:0!important;border:0!important;border-color:transparent!important;border-radius:0!important;outline:none!important;background:transparent!important;box-shadow:none!important;filter:none!important;transform:none!important;-webkit-appearance:none;appearance:none}
+#checkout-modal>.modal-x:focus,#checkout-modal>.modal-x:focus-visible,#checkout-modal>.modal-x:hover{border:0!important;outline:none!important;background:transparent!important;box-shadow:none!important;transform:none!important}
 .ice-modal:is(.checkout-modal,.payment-modal,.success-modal) button::after{display:none!important;content:none!important}
 .ice-modal:is(.checkout-modal,.payment-modal,.success-modal) .button{
   width:auto!important;min-width:136px;min-height:48px!important;aspect-ratio:auto!important;
