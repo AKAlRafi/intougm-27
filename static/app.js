@@ -25,6 +25,20 @@
   const registrationSuccessModal = document.querySelector("#registration-success-modal");
   const guestStarModal = document.querySelector("#guest-star-modal");
   const mainEventModal = document.querySelector("#main-event-modal");
+  function confirmDialogExit(dialog) {
+    if (dialog === checkoutModal) {
+      return window.confirm("Yakin ingin membatalkan pembelian? semua data yang dimasukkan akan hilang");
+    }
+    if (dialog === paymentModal) {
+      return window.confirm("Pembayaran QRIS belum selesai. Yakin ingin keluar dari pembayaran? QRIS masih dapat digunakan sampai batas waktunya habis.");
+    }
+    return true;
+  }
+  function closeDialogFromUser(dialog) {
+    if (!confirmDialogExit(dialog)) return;
+    if (dialog === checkoutModal) document.querySelector("#checkout-form")?.reset();
+    dialog.close();
+  }
   const navAuth = document.querySelector("#nav-auth");
   const navRegister = document.querySelector("#nav-register");
   const navProfile = document.querySelector("#nav-profile");
@@ -292,14 +306,7 @@
   document
     .querySelectorAll("[data-close]")
     .forEach((button) =>
-      button.addEventListener("click", () => {
-        const dialog = document.getElementById(button.dataset.close);
-        if (dialog === checkoutModal) {
-          if (!window.confirm("Yakin ingin membatalkan pembelian? semua data yang dimasukkan akan hilang")) return;
-          document.querySelector("#checkout-form")?.reset();
-        }
-        dialog.close();
-      }),
+      button.addEventListener("click", () => closeDialogFromUser(document.getElementById(button.dataset.close))),
     );
   const mainEventOpen = document.querySelector("#main-event-open");
   const mainEventOverview = document.querySelector("#main-event-overview");
@@ -343,17 +350,13 @@
   ].forEach((dialog) =>
     dialog.addEventListener("click", (event) => {
       if (event.target !== dialog) return;
-      if (dialog === checkoutModal && !window.confirm("Yakin ingin membatalkan pembelian? semua data yang dimasukkan akan hilang")) return;
-      if (dialog === checkoutModal) document.querySelector("#checkout-form")?.reset();
-      dialog.close();
+      closeDialogFromUser(dialog);
     }),
   );
-  checkoutModal?.addEventListener("cancel", (event) => {
+  [checkoutModal, paymentModal].forEach((dialog) => dialog?.addEventListener("cancel", (event) => {
     event.preventDefault();
-    if (!window.confirm("Yakin ingin membatalkan pembelian? semua data yang dimasukkan akan hilang")) return;
-    document.querySelector("#checkout-form")?.reset();
-    checkoutModal.close();
-  });
+    closeDialogFromUser(dialog);
+  }));
 
   document.querySelector("#register-form").addEventListener("submit", async (event) => {
     event.preventDefault();

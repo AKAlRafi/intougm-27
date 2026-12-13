@@ -610,7 +610,7 @@ html,body{overflow-x:clip!important}
 .ice-modal:is(.checkout-modal,.payment-modal,.success-modal) :is(.modal-kicker,h1,h2,h3,h4,label,p,small,strong,span,legend){
   color:#741B34!important;-webkit-text-fill-color:#741B34!important;text-shadow:none!important
 }
-.ice-modal:is(.checkout-modal,.payment-modal,.success-modal) h2 em{color:#981D3D!important;-webkit-text-fill-color:#981D3D!important}
+.ice-modal:is(.checkout-modal,.payment-modal,.success-modal) h2 em{color:#741B34!important;-webkit-text-fill-color:#741B34!important}
 .ice-modal:is(.checkout-modal,.payment-modal,.success-modal) .modal-x{
   position:absolute!important;z-index:2!important;color:#741B34!important;-webkit-text-fill-color:#741B34!important;background:transparent!important;border:0!important;box-shadow:none!important
 }
