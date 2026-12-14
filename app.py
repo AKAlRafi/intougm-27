@@ -1095,8 +1095,15 @@ def dashboard_admin():
             GROUP BY p.school ORDER BY buyers DESC,p.school LIMIT 8""").fetchall()
         packages = db.execute("""SELECT package,COUNT(*) AS orders FROM orders
             WHERE status='PAID' GROUP BY package ORDER BY orders DESC""").fetchall()
-        payment = db.execute("""SELECT status,COUNT(*) AS orders,COALESCE(SUM(amount),0) AS amount
-            FROM orders GROUP BY status""").fetchall()
+        payment = db.execute("""SELECT CASE WHEN o.status IN ('PARTIAL','PENDING') THEN 'PENDING'
+            WHEN o.status='PAID' THEN 'PAID' ELSE 'OTHER' END AS status,
+            COUNT(*) AS orders,
+            COALESCE(SUM(CASE WHEN o.status='PARTIAL' THEN MAX(0,o.amount-COALESCE((
+                SELECT SUM(e.amount) FROM qris_notification_events e
+                WHERE e.status='MATCHED' AND e.order_id=o.id
+            ),0)) ELSE o.amount END),0) AS amount
+            FROM orders o GROUP BY CASE WHEN o.status IN ('PARTIAL','PENDING') THEN 'PENDING'
+            WHEN o.status='PAID' THEN 'PAID' ELSE 'OTHER' END""").fetchall()
         referral = db.execute("""SELECT CASE
               WHEN EXISTS(SELECT 1 FROM ba_referral_codes c WHERE c.code=o.voucher_code) THEN 'Kode Brand Ambassador'
               WHEN EXISTS(SELECT 1 FROM vouchers v WHERE v.code=o.voucher_code AND v.referral_type='school') THEN 'Kode Sekolah'
@@ -1105,8 +1112,11 @@ def dashboard_admin():
             GROUP BY source ORDER BY orders DESC""").fetchall()
         total_paid = db.execute("SELECT COUNT(*) FROM orders WHERE status='PAID'").fetchone()[0]
         paid_revenue = db.execute("SELECT COALESCE(SUM(amount),0) FROM orders WHERE status='PAID'").fetchone()[0]
-        pending_amount = db.execute("SELECT COALESCE(SUM(amount),0) FROM orders WHERE status='PENDING'").fetchone()[0]
-        pending_count = db.execute("SELECT COUNT(*) FROM orders WHERE status='PENDING'").fetchone()[0]
+        pending_amount = db.execute("""SELECT COALESCE(SUM(CASE WHEN o.status='PARTIAL' THEN
+            MAX(0,o.amount-COALESCE((SELECT SUM(e.amount) FROM qris_notification_events e
+            WHERE e.status='MATCHED' AND e.order_id=o.id),0)) ELSE o.amount END),0)
+            FROM orders o WHERE o.status IN ('PENDING','PARTIAL')""").fetchone()[0]
+        pending_count = db.execute("SELECT COUNT(*) FROM orders WHERE status IN ('PENDING','PARTIAL')").fetchone()[0]
         unmatched_qris_events = db.execute("""SELECT event_id,amount,received_at,reason
             FROM qris_notification_events WHERE status='UNMATCHED'
             ORDER BY received_at DESC LIMIT 50""").fetchall()

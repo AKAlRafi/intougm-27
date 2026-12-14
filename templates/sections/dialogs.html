@@ -206,7 +206,7 @@
   <span class="modal-kicker">PEMBAYARAN QRIS</span>
   <h2 id="payment-title">Selesaikan<br /><em>pembayaranmu.</em></h2>
   <p class="modal-lead">
-    Pindai QRIS menggunakan aplikasi pembayaran pilihanmu. Status akan diperbarui otomatis.
+    Pindai QRIS dan bayar sesuai nominalnya. Jika ada beberapa pembayaran yang belum tertaut, pilih notifikasi yang cocok dengan bukti transfermu.
   </p>
   <div class="payment-order">
     <span>Nomor pesanan</span>
@@ -220,8 +220,17 @@
     <div class="qris-skeleton" id="qris-skeleton" aria-label="QRIS sedang dibuat" hidden></div>
     <img id="payment-qris-image" alt="QRIS pembayaran pesanan" />
     <p id="payment-instructions">Pindai QRIS dan ikuti instruksi di aplikasi pembayaran.</p>
+    <section class="payment-events" id="payment-events" hidden aria-live="polite">
+      <h3>Ada pembayaran yang belum tertaut</h3>
+      <p>Pilih notifikasi yang nominal dan waktunya cocok dengan bukti transfermu. Pastikan transaksi itu milikmu.</p>
+      <ul id="payment-event-list"></ul>
+      <p id="payment-event-note" hidden></p>
+      <p class="payment-event-contacts">Jika ada transaksi dengan nominal dan waktu yang sama, hubungi Ammar
+        <a href="tel:+6282160100992">+62 821-6010-0992</a> atau Laluna
+        <a href="tel:+6285840989634">+62 858-4098-9634</a> dan kirim bukti pembayaran.</p>
+    </section>
     <p class="qris-countdown">Selesaikan pembayaran dalam <strong id="qris-countdown">10:00</strong></p>
-    <p class="qris-pending-indicator" id="payment-pending-indicator" role="status"><span class="loading-spinner" aria-hidden="true"></span>Mengecek pembayaran masuk secara otomatis...</p>
+    <p class="qris-pending-indicator" id="payment-pending-indicator" role="status"><span class="loading-spinner" aria-hidden="true"></span>Mencocokkan pembayaran otomatis. Notifikasi yang belum pasti perlu kamu konfirmasi.</p>
   </div>
   <div class="payment-actions">
     <button class="button button-light" id="check-status" type="button"><span class="ice-button-text">Cek pembayaran</span></button>
@@ -240,7 +249,6 @@
   <span class="modal-kicker">PEMBAYARAN TERKONFIRMASI</span>
   <h2 id="success-title">Pembayaran<br /><em>berhasil!</em></h2>
   <p class="modal-lead">Tiketmu sedang disiapkan.</p>
-  <div class="ticket-list" id="ticket-list"></div>
   <button class="button button-dark" type="button" data-close="success-modal">
     <span class="ice-button-text">Selesai</span> <span>✓</span>
   </button>

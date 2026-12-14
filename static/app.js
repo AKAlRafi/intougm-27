@@ -581,6 +581,9 @@
     document.querySelector("#payment-order-amount").textContent = money(result.amount);
     document.querySelector("#payment-order-status").textContent = "Menunggu pembayaran";
     document.querySelector("#payment-message").textContent = "";
+    document.querySelector("#payment-events").hidden = true;
+    document.querySelector("#payment-event-list").replaceChildren();
+    document.querySelector("#payment-event-note").hidden = true;
     document.querySelector("#qris-skeleton").hidden = true;
     document.querySelector("#payment-qris-image").src = result.qris_image;
     document.querySelector("#payment-qris-image").hidden = false;
@@ -720,26 +723,108 @@
   function renderPaidStatus(data) {
     const lead = document.querySelector("#success-modal .modal-lead");
     const messages = [];
-    messages.push(
-      data.sheets_synced
-        ? "Data peserta sudah tercatat."
-        : "Pembayaran berhasil. Data peserta sedang kami proses; kamu tidak perlu membayar lagi.",
-    );
+    messages.push(data.sheets_synced ? "Data peserta sudah tercatat." : "Pembayaran berhasil dan data peserta sedang kami proses.");
     messages.push(
       data.email_sent
-        ? "Tiket sudah dikirim ke alamat email peserta."
-        : "Tiket sedang disiapkan dan akan dikirim ke alamat email peserta.",
+        ? "Kode tiket dan tautan grup WhatsApp sudah dikirim ke email peserta."
+        : "Kode tiket dan tautan grup WhatsApp sedang disiapkan untuk dikirim ke email peserta.",
     );
+    const overpayment = data.payment?.overpayment_amount || 0;
+    if (overpayment > 0) {
+      messages.push(
+        `Nominal yang diterima kelebihan ${money(overpayment)}. Hubungi Ammar (+62 821-6010-0992) ` +
+          "atau Laluna (+62 858-4098-9634) untuk tindak lanjut. ",
+      );
+    }
     lead.textContent = messages.join(" ");
-    document.querySelector("#ticket-list").innerHTML = (data.tickets || [])
-      .map(
-        (ticket) =>
-          `<div class="ticket-item">
-            <span>${escapeHtml(ticket.full_name)}</span>
-          <strong>${escapeHtml(ticket.ticket_code || "Dikirim ke alamat email")}</strong>
-          </div>`,
-      )
-      .join("");
+  }
+  function renderPaymentProgress(payment) {
+    const status = document.querySelector("#payment-message");
+    const eventPanel = document.querySelector("#payment-events");
+    const eventList = document.querySelector("#payment-event-list");
+    const eventNote = document.querySelector("#payment-event-note");
+    const received = payment?.received_amount || 0;
+    const remaining = payment?.remaining_amount || 0;
+    if (received > 0 && remaining > 0) {
+      message(
+        status,
+        `Pembayaran diterima ${money(received)}. Namun jumlah uang ini belum cukup, tambahkan ${money(remaining)} untuk melunasi pesanan.`,
+        "success",
+      );
+    } else if (!received) {
+      message(status, "", "");
+    }
+
+    const events = payment?.events || [];
+    eventList.replaceChildren();
+    eventPanel.hidden = events.length === 0;
+    eventNote.hidden = true;
+    if (!events.length) return;
+    for (const item of events) {
+      const row = document.createElement("li");
+      const details = document.createElement("span");
+      const receivedAt = new Date(item.received_at);
+      const timeText = Number.isNaN(receivedAt.getTime())
+        ? item.received_at
+        : new Intl.DateTimeFormat("id-ID", {
+            timeZone: "Asia/Jakarta",
+            dateStyle: "medium",
+            timeStyle: "medium",
+          }).format(receivedAt);
+      details.textContent = `${money(item.amount)} - diterima ${timeText}`;
+      row.append(details);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "payment-event-claim";
+      if (item.ambiguous) {
+        button.textContent = "Perlu pemeriksaan panitia";
+        button.disabled = true;
+        eventNote.hidden = false;
+        eventNote.textContent =
+          "Notifikasi dengan nominal dan waktu yang sama tidak bisa dibedakan dengan aman. Hubungi panitia sebelum melanjutkan.";
+      } else {
+        button.textContent = "Ini pembayaran saya";
+        button.addEventListener("click", async () => {
+          const excess = item.amount > remaining ? item.amount - remaining : 0;
+          const confirmation = excess
+            ? `Pastikan transaksi ${money(item.amount)} ini milikmu. Pesanan akan dilunasi dan kelebihan ${money(excess)} dicatat untuk ditindaklanjuti. Lanjutkan?`
+            : `Pastikan transaksi ${money(item.amount)} ini milikmu dan cocok dengan bukti transfermu. Kaitkan ke pesanan ini?`;
+          if (!window.confirm(confirmation)) return;
+          button.disabled = true;
+          try {
+            const result = await api(`/api/orders/${encodeURIComponent(currentOrder)}/claim-payment`, {
+              event_id: item.id,
+            });
+            if (result.status === "PARTIAL") {
+              message(status, result.message, "success");
+              if (result.qris_image) {
+                document.querySelector("#payment-qris-image").src = result.qris_image;
+                document.querySelector("#payment-qris-image").hidden = false;
+                document.querySelector("#payment-instructions").textContent =
+                  "Pindai QRIS baru untuk membayar sisa tagihan yang tertera.";
+              } else if (result.qris_mode === "static") {
+                document.querySelector("#payment-instructions").textContent =
+                  `Pindai QRIS statis ini, lalu masukkan nominal sisa ${money(result.remaining_amount)}.`;
+              } else {
+                document.querySelector("#payment-qris-image").hidden = true;
+                document.querySelector("#payment-instructions").textContent =
+                  "QRIS untuk sisa pembayaran belum dapat dibuat. Hubungi Ammar (+62 821-6010-0992) atau Laluna (+62 858-4098-9634).";
+              }
+              if (result.qris_expires_at) {
+                qrisExpiresAt = new Date(result.qris_expires_at);
+                updateQrisCountdown();
+              }
+            }
+            await pollStatus(true);
+          } catch (error) {
+            message(status, error.message, "error");
+            button.disabled = false;
+          }
+        });
+      }
+      row.append(button);
+      eventList.append(row);
+    }
   }
   async function retryPaidFollowups() {
     if (!currentOrder || !account) return;
@@ -794,9 +879,10 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Status pembayaran belum bisa diperiksa.");
       const order = data.order;
+      renderPaymentProgress(data.payment);
       const statusLabels = {
         PENDING: "Menunggu pembayaran",
-        PARTIAL: "Pembayaran sedang diperiksa",
+        PARTIAL: "Pembayaran diterima, belum lunas",
         PAID: "Pembayaran berhasil",
         EXPIRED: "Waktu pembayaran habis",
         CANCELLED: "Pembayaran dibatalkan",
@@ -826,7 +912,16 @@
         pollTimer = null;
         if (order.status === "EXPIRED") {
           document.querySelector("#qris-payment").hidden = true;
-          document.querySelector("#recreate-qris").hidden = false;
+          if ((data.payment?.received_amount || 0) > 0) {
+            document.querySelector("#recreate-qris").hidden = true;
+            message(
+              document.querySelector("#payment-message"),
+              "Sebagian pembayaran sudah tercatat, tetapi waktunya habis. Hubungi Ammar (+62 821-6010-0992) atau Laluna (+62 858-4098-9634) sebelum membuat pesanan baru.",
+              "error",
+            );
+          } else {
+            document.querySelector("#recreate-qris").hidden = false;
+          }
         }
         document.querySelector("#payment-pending-indicator").hidden = true;
       } else {

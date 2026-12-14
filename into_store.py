@@ -1310,7 +1310,7 @@ def _voucher(db, code, subtotal, package_name, phase, buyer_school=""):
     if row["usage_limit"] is not None:
         pending_now = datetime.now(timezone.utc).isoformat()
         used = db.execute("""SELECT COUNT(*) FROM orders WHERE voucher_code=? AND
-            (status='PAID' OR (status='PENDING' AND qris_expires_at>?))""",
+            (status='PAID' OR (status IN ('PENDING','PARTIAL') AND qris_expires_at>?))""",
                            (code, pending_now)).fetchone()[0]
         if used >= row["usage_limit"]:
             return code, 0, "Kuota kode voucher ini sudah terpakai semua.", False
@@ -1650,14 +1650,10 @@ def create_order():
     if is_free:
         email_sent = _create_tickets_and_email(order_id)
         sheets_synced = _sync_paid_order_to_sheets(order_id)
-        with _db() as db:
-            tickets = db.execute("SELECT full_name,ticket_code FROM order_participants WHERE order_id=?",
-                                 (order_id,)).fetchall()
         return jsonify(
             order_id=order_id, amount=0, discount_amount=discount,
             discount_percent=discount_percent, status="PAID", free=True,
             email_sent=bool(email_sent), sheets_synced=bool(sheets_synced),
-            tickets=[dict(ticket) for ticket in tickets],
             voucher_message=voucher_message,
         ), 201
     return jsonify(
@@ -1883,17 +1879,27 @@ def qris_notification():
             order_id = previous["order_id"] if previous["status"] == "MATCHED" else None
         else:
             db.execute(
-                "UPDATE orders SET status='EXPIRED' WHERE status='PENDING' "
+                "UPDATE orders SET status='EXPIRED' WHERE status IN ('PENDING','PARTIAL') "
                 "AND qris_expires_at IS NOT NULL AND qris_expires_at<=?",
                 (now,),
             )
-            order = db.execute(
+            orders = db.execute(
                 "SELECT id FROM orders WHERE status='PENDING' AND qris_amount=? "
-                "AND qris_expires_at>? ORDER BY created_at ASC,id ASC LIMIT 1",
+                "AND qris_expires_at>? ORDER BY created_at ASC,id ASC",
+                (amount, now),
+            ).fetchall()
+            active_orders = db.execute(
+                "SELECT COUNT(*) FROM orders WHERE status IN ('PENDING','PARTIAL') "
+                "AND qris_expires_at>?",
+                (now,),
+            ).fetchone()[0]
+            same_second = db.execute(
+                "SELECT 1 FROM qris_notification_events WHERE status='UNMATCHED' AND amount=? "
+                "AND substr(received_at,1,19)=substr(?,1,19) LIMIT 1",
                 (amount, now),
             ).fetchone()
-            if order:
-                order_id = order["id"]
+            if len(orders) == 1 and active_orders == 1 and not same_second:
+                order_id = orders[0]["id"]
                 db.execute(
                     "UPDATE orders SET status='PAID',paid_at=COALESCE(paid_at,?) "
                     "WHERE id=? AND status='PENDING'",
@@ -1907,8 +1913,15 @@ def qris_notification():
             else:
                 db.execute(
                     "INSERT INTO qris_notification_events(event_id,amount,received_at,status,reason) "
-                    "VALUES(?,?,?,'UNMATCHED','NO_ELIGIBLE_PENDING_ORDER')",
-                    (event_id, amount, now),
+                    "VALUES(?,?,?,'UNMATCHED',?)",
+                    (
+                        event_id,
+                        amount,
+                        now,
+                        "AMBIGUOUS_PAYMENT" if len(orders) > 1 or active_orders > 1 or same_second
+                        else "PAYMENT_NEEDS_BUYER_CONFIRMATION" if active_orders
+                        else "NO_ELIGIBLE_PENDING_ORDER",
+                    ),
                 )
 
     if was_duplicate:
@@ -1920,7 +1933,11 @@ def qris_notification():
         ), 409
 
     if not order_id:
-        return jsonify(ok=True, status="UNMATCHED", message="Notifikasi disimpan untuk pemeriksaan panitia."), 202
+        return jsonify(
+            ok=True,
+            status="UNMATCHED",
+            message="Pembayaran tercatat dan menunggu dicocokkan melalui halaman pesanan.",
+        ), 202
 
     # These operations are idempotent and are also retried by the owner's order-status request.
     tickets_sent = _create_tickets_and_email(order_id)
@@ -1935,6 +1952,124 @@ def qris_notification():
     ), 200
 
 
+@store.post("/api/orders/<order_id>/claim-payment")
+@login_required
+@csrf_required
+def claim_order_payment(order_id):
+    data = _json_object()
+    try:
+        event_pk = int(data.get("event_id"))
+    except (TypeError, ValueError):
+        return jsonify(message="Notifikasi pembayaran tidak valid."), 400
+    if event_pk <= 0:
+        return jsonify(message="Notifikasi pembayaran tidak valid."), 400
+
+    now = datetime.now(timezone.utc)
+    now_text = now.isoformat()
+    email_sent = sheets_synced = False
+    with _db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute(
+            "UPDATE orders SET status='EXPIRED' WHERE id=? AND status IN ('PENDING','PARTIAL') "
+            "AND qris_expires_at IS NOT NULL AND qris_expires_at<=?",
+            (order_id, now_text),
+        )
+        order = db.execute(
+            "SELECT id,user_id,amount,status,created_at,qris_expires_at FROM orders WHERE id=?",
+            (order_id,),
+        ).fetchone()
+        if not order or order["user_id"] != session["user_id"]:
+            return jsonify(message="Pesanan ini tidak ditemukan."), 404
+        if order["status"] not in {"PENDING", "PARTIAL"}:
+            return jsonify(message="Pesanan ini tidak lagi menunggu pembayaran."), 409
+        event = db.execute(
+            "SELECT id,amount,received_at FROM qris_notification_events "
+            "WHERE id=? AND status='UNMATCHED'",
+            (event_pk,),
+        ).fetchone()
+        if not event:
+            return jsonify(message="Notifikasi ini sudah dipakai atau sedang diperiksa panitia."), 409
+        if event["received_at"] < order["created_at"] or event["received_at"] > order["qris_expires_at"]:
+            return jsonify(message="Waktu notifikasi berada di luar masa pembayaran pesanan ini."), 409
+
+        duplicate_time = db.execute(
+            "SELECT COUNT(*) FROM qris_notification_events WHERE status='UNMATCHED' AND amount=? "
+            "AND substr(received_at,1,19)=substr(?,1,19)",
+            (event["amount"], event["received_at"]),
+        ).fetchone()[0]
+        if duplicate_time > 1:
+            return jsonify(
+                message=(
+                    "Ada beberapa notifikasi dengan nominal dan waktu yang sama. "
+                    "Hubungi panitia dan kirim bukti pembayaran agar tidak tertaut ke pesanan yang salah."
+                ),
+            ), 409
+
+        received_before = db.execute(
+            "SELECT COALESCE(SUM(amount),0) FROM qris_notification_events "
+            "WHERE status='MATCHED' AND order_id=?",
+            (order_id,),
+        ).fetchone()[0]
+        received_total = received_before + event["amount"]
+        remaining = max(0, order["amount"] - received_total)
+        overpayment = max(0, received_total - order["amount"])
+        db.execute(
+            "UPDATE qris_notification_events SET status='MATCHED',order_id=?,reason='BUYER_CONFIRMED' "
+            "WHERE id=? AND status='UNMATCHED'",
+            (order_id, event_pk),
+        )
+        if remaining:
+            next_expiry = (now + timedelta(minutes=10)).isoformat()
+            db.execute(
+                "UPDATE orders SET status='PARTIAL',qris_amount=?,qris_expires_at=? WHERE id=?",
+                (remaining, next_expiry, order_id),
+            )
+        else:
+            db.execute(
+                "UPDATE orders SET status='PAID',paid_at=COALESCE(paid_at,?) WHERE id=?",
+                (now_text, order_id),
+            )
+    if not remaining:
+        email_sent = _create_tickets_and_email(order_id)
+        sheets_synced = _sync_paid_order_to_sheets(order_id)
+    if remaining:
+        message_text = (
+            f"Pembayaran diterima {format_rupiah(received_total)}. Namun jumlah uang ini belum cukup, "
+            f"tambahkan {format_rupiah(remaining)} untuk melunasi pesanan."
+        )
+        qris_image = ""
+        if current_app.config.get("QRIS_MODE", "dynamic").strip().lower() == "dynamic":
+            try:
+                payload = validate_static_payload(current_app.config.get("QRIS_STATIC_PAYLOAD", "").strip())
+                qris_image = qr_data_uri(build_dynamic_payload(payload, remaining))
+            except QRISError as exc:
+                current_app.logger.error("QRIS sisa pembayaran tidak dapat dibuat: %s", exc)
+        return jsonify(
+            ok=True,
+            status="PARTIAL",
+            order_id=order_id,
+            received_amount=received_total,
+            remaining_amount=remaining,
+            message=message_text,
+            qris_image=qris_image,
+            qris_mode=current_app.config.get("QRIS_MODE", "dynamic").strip().lower(),
+            qris_expires_at=next_expiry,
+        ), 200
+    return jsonify(
+        ok=True,
+        status="PAID",
+        order_id=order_id,
+        received_amount=received_total,
+        overpayment_amount=overpayment,
+        email_processed=bool(email_sent),
+        sheets_synced=bool(sheets_synced),
+    ), 200
+
+
+def format_rupiah(amount):
+    return "Rp{:,.0f}".format(int(amount)).replace(",", ".")
+
+
 @store.get("/api/orders/<order_id>")
 @store.get("/api/orders/<order_id>/status")
 @login_required
@@ -1942,7 +2077,7 @@ def order_status(order_id):
     now = datetime.now(timezone.utc).isoformat()
     with _db() as db:
         db.execute(
-            "UPDATE orders SET status='EXPIRED' WHERE id=? AND status='PENDING' "
+            "UPDATE orders SET status='EXPIRED' WHERE id=? AND status IN ('PENDING','PARTIAL') "
             "AND qris_expires_at IS NOT NULL AND qris_expires_at<=?",
             (order_id, now),
         )
@@ -1963,9 +2098,19 @@ def order_status(order_id):
             "email_sent_at,sheets_synced_at,qris_expires_at FROM orders WHERE id=?",
             (order_id,),
         ).fetchone()
-        tickets = db.execute(
-            "SELECT full_name,ticket_code FROM order_participants WHERE order_id=?",
+        received_amount = db.execute(
+            "SELECT COALESCE(SUM(amount),0) FROM qris_notification_events "
+            "WHERE status='MATCHED' AND order_id=?",
             (order_id,),
+        ).fetchone()[0]
+        payment_events = db.execute(
+            "SELECT e.id,e.amount,e.received_at, "
+            "(SELECT COUNT(*) FROM qris_notification_events x WHERE x.status='UNMATCHED' "
+            "AND x.amount=e.amount AND substr(x.received_at,1,19)=substr(e.received_at,1,19)) AS similar_count "
+            "FROM qris_notification_events e WHERE e.status='UNMATCHED' "
+            "AND e.received_at>=? AND e.received_at<=? "
+            "ORDER BY e.received_at DESC LIMIT 30",
+            (order["created_at"], order["qris_expires_at"] or now),
         ).fetchall()
     return jsonify(
         order={
@@ -1981,7 +2126,20 @@ def order_status(order_id):
                 "qris_expires_at",
             )
         },
+        payment={
+            "received_amount": received_amount,
+            "remaining_amount": max(0, order["amount"] - received_amount),
+            "overpayment_amount": max(0, received_amount - order["amount"]),
+            "events": [
+                {
+                    "id": event["id"],
+                    "amount": event["amount"],
+                    "received_at": event["received_at"],
+                    "ambiguous": event["similar_count"] > 1,
+                }
+                for event in payment_events
+            ],
+        },
         email_sent=bool(order["email_sent_at"]),
         sheets_synced=bool(order["sheets_synced_at"]),
-        tickets=[dict(person) for person in tickets],
     )
